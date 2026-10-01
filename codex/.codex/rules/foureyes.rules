@@ -1,0 +1,37 @@
+# Outside-sandbox decisions only. In-sandbox VCS guards are a separate layer.
+# No broad interpreter/file-reader allow grants; safe workspace work uses sandbox.
+prefix_rule(
+    pattern = ["rm"],
+    decision = "forbidden",
+    justification = "Destructive outside-sandbox deletion is an operator action; suggest the exact command.",
+    match = ["rm -rf /ordinary-fixture", "rm ordinary.txt"],
+    not_match = ["git status --short"],
+)
+prefix_rule(
+    pattern = ["git", ["add", "commit", "merge", "push", "reset", "clean", "rebase", "cherry-pick", "revert"]],
+    decision = "forbidden",
+    justification = "Suggest-only VCS policy: show the exact command for the operator to run.",
+    match = ["git add file.txt", "git commit -m example", "git push origin main", "git reset --hard"],
+    not_match = ["git status --short", "git diff --check"],
+)
+prefix_rule(
+    pattern = ["git", "stash", ["drop", "clear"]],
+    decision = "forbidden",
+    justification = "Destructive stash operations are operator actions; suggest the command.",
+    match = ["git stash drop stash@{0}", "git stash clear"],
+    not_match = ["git stash list"],
+)
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "merge", "close"]],
+    decision = "forbidden",
+    justification = "Publication and merge are operator actions; provide a reviewable draft and command.",
+    match = ["gh pr create --draft", "gh pr merge 1"],
+    not_match = ["gh pr view 1"],
+)
+prefix_rule(
+    pattern = ["glab", "mr", ["create", "merge", "close"]],
+    decision = "forbidden",
+    justification = "Publication and merge are operator actions; provide a reviewable draft and command.",
+    match = ["glab mr create --draft", "glab mr merge 1"],
+    not_match = ["glab mr view 1"],
+)

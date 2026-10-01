@@ -1,0 +1,56 @@
+# Reviewed project-layer template; do not overwrite existing configuration.
+# Native profiles are beta; confirm effective selection in the actual runtime.
+default_permissions = "foureyes-workspace"
+approval_policy = "on-request"
+
+[permissions.foureyes-workspace]
+description = "Workspace editing with protected policy and secret-path restrictions"
+
+[permissions.foureyes-workspace.filesystem]
+":minimal" = "read"
+# Explicit bounded expansion on Linux/Windows; depth 8 is a template choice,
+# not a guarantee for deeper or newly created matches. Probe the target platform.
+glob_scan_max_depth = 8
+
+[permissions.foureyes-workspace.filesystem.":workspace_roots"]
+"." = "write"
+".git" = "read"
+".codex" = "read"
+".agents/skills" = "read"
+".agents/rules" = "read"
+".agents/docs" = "read"
+".agents/schemas" = "read"
+".agents/tools" = "read"
+"AGENTS.md" = "read"
+"AGENTS.override.md" = "read"
+"**/.env" = "deny"
+"**/.env.*" = "deny"
+"**/secrets" = "deny"
+"**/secrets/**" = "deny"
+"**/.secrets" = "deny"
+"**/.secrets/**" = "deny"
+"**/credentials" = "deny"
+"**/credentials*" = "deny"
+"**/credentials.*" = "deny"
+"**/credentials/**" = "deny"
+"**/credentials*/**" = "deny"
+"**/.ssh" = "deny"
+"**/.ssh/**" = "deny"
+"**/.aws" = "deny"
+"**/.aws/**" = "deny"
+"**/*.pem" = "deny"
+"**/*.key" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+"**/id_rsa" = "deny"
+"**/id_ed25519" = "deny"
+
+[permissions.foureyes-workspace.network]
+enabled = false
+
+[permissions.foureyes-readonly]
+description = "Read-only workspace with the same secret-path restrictions"
+extends = "foureyes-workspace"
+
+[permissions.foureyes-readonly.filesystem.":workspace_roots"]
+"." = "read"

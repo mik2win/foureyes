@@ -12,9 +12,11 @@ Stdlib only — no pip install on the runner, and it runs identically on a lapto
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +37,14 @@ LISTING_CAP = 1536
 
 errors: list[str] = []
 warnings: list[str] = []
+
+# Explicit temporary dependencies of the context release, never a blanket exemption.
+CODEX_PENDING = {
+    ".agents/skills/prepare/reference/parallel-wave-execution.md": "S06",
+    ".agents/skills/implement/reference/work-log.md": "S07",
+    ".agents/skills/close-epic/assets/small-debt-register.md": "S09",
+    ".codex/agents/finding-verifier.toml": "S05",
+}
 
 
 def err(path: Path, msg: str) -> None:
@@ -285,6 +295,19 @@ def _placeholder(target: str) -> bool:
     return any(c in target for c in "<>$*")
 
 
+def missing_reference(path: Path, resolved: Path, target: str, message: str) -> None:
+    if PROVIDER == "codex" and resolved.is_relative_to(ROOT):
+        owner = CODEX_PENDING.get(resolved.relative_to(ROOT).as_posix())
+        # Once the skill/role itself ships, its dependencies must ship with it.
+        relative = resolved.relative_to(ROOT).parts
+        capability = ROOT.joinpath(*relative[:3]) if relative[0] == ".agents" else resolved
+        entry = capability / "SKILL.md" if relative[0] == ".agents" else capability
+        if owner and not entry.exists():
+            warn(path, f"pending {owner} dependency -> {target}; activation NOT verified")
+            return
+    err(path, f"{message} -> {target}")
+
+
 def check_links() -> None:
     """Two classes of reference, both of which have gone stale in this kit before.
 
@@ -304,7 +327,7 @@ def check_links() -> None:
                 continue  # Generated project facts, never a shipped file.
             resolved = installed_path(target, path) or (path.parent / target)
             if not resolved.exists():
-                err(path, f"dead link -> {target}")
+                missing_reference(path, resolved, target, "dead link")
 
         for span in INLINE_CODE.findall(FENCE.sub("", raw)):
             span = span.strip()
@@ -328,14 +351,16 @@ def check_links() -> None:
                     base = ROOT if PROVIDER == "claude" else ROOT / ".agents"
                 resolved = base / span
             if resolved is not None and not resolved.exists():
-                err(path, f"dead kit path in backticks -> {span}")
+                missing_reference(path, resolved, span, "dead kit path in backticks")
 
 
 def installed_path(target: str, referring: Path) -> Path | None:
     prefixes = {".claude/": ROOT} if PROVIDER == "claude" else {
         ".agents/": ROOT / ".agents", ".codex/": ROOT / ".codex"}
     for prefix, base in prefixes.items():
-        if target.startswith(prefix) and KIT_PATH.match(target[len(prefix):]):
+        if target.startswith(prefix) and (KIT_PATH.match(target[len(prefix):]) or
+                (PROVIDER == "codex" and prefix == ".codex/" and
+                 re.fullmatch(r"agents/[a-z0-9-]+\.toml", target[len(prefix):]))):
             relative = target[len(prefix):]
             # Pack CLAUDE.md describes that pack's conditional installed rules.
             if PROVIDER == "claude" and referring.is_relative_to(ROOT / "_kit/rules-library"):
@@ -380,6 +405,131 @@ def check_toml() -> None:
             err(path, f"invalid TOML: {exc}")
 
 
+def check_codex_context() -> None:
+    if PROVIDER != "codex" or not any(p.name in {"AGENTS.snippet.md", "PROJECT.template.md"} for p in OBSERVED):
+        return  # Unrelated partial capabilities keep the S02 contract.
+    required = ("AGENTS.snippet.md", ".agents/PROJECT.template.md", ".agents/rules/INDEX.md",
+                ".agents/docs/codex-runtime.md", ".agents/docs/review-output.md",
+                ".agents/schemas/finding.schema.json", ".codex/config.template.toml",
+                ".codex/rules/foureyes.rules")
+    for name in required:
+        if ROOT / name not in OBSERVED:
+            err(ROOT / name, "missing expected Codex context release file")
+    index = ROOT / ".agents/rules/INDEX.md"
+    if index not in OBSERVED:
+        return
+    raw = index.read_text(encoding="utf-8")
+    routed = set(MD_LINK.findall(raw))
+    generic = [p for p in OBSERVED if p.is_relative_to(ROOT / ".agents/rules/_generic") and p.suffix == ".md"]
+    if not generic:
+        err(index, "no generic rules; routing set must be nonempty")
+    for path in generic:
+        if path.relative_to(index.parent).as_posix() not in routed:
+            err(index, f"unrouted generic rule -> {path.name}")
+    for target in routed:
+        if target.startswith(("http:", "https:")):
+            continue
+        candidate = index.parent / target
+        if candidate.is_symlink() or not candidate.resolve().is_relative_to(ROOT / ".agents"):
+            err(index, f"rule route escapes safe instruction tree -> {target}")
+    snippet = ROOT / "AGENTS.snippet.md"
+    if snippet in OBSERVED:
+        content = snippet.read_text(encoding="utf-8")
+        for target in (".agents/PROJECT.md", ".agents/rules/INDEX.md", ".agents/docs/codex-runtime.md"):
+            if target not in content:
+                err(snippet, f"missing context entrypoint -> {target}")
+
+
+def check_codex_permissions(native: bool) -> None:
+    if PROVIDER != "codex":
+        return
+    config = ROOT / ".codex/config.template.toml"
+    if config in OBSERVED and ROOT / "AGENTS.snippet.md" in OBSERVED:
+        try:
+            import tomllib
+            data = tomllib.loads(config.read_text(encoding="utf-8"))
+        except (ImportError, ValueError):
+            return  # check_toml already reports the parser failure.
+        if any(key in data for key in ("sandbox_mode", "sandbox_workspace_write", "profiles")):
+            err(config, "permission profiles must not mix with legacy sandbox/config-profile settings")
+        if data.get("approval_policy") != "on-request":
+            err(config, "conservative template requires on-request escalation")
+        if data.get("default_permissions") != "foureyes-workspace":
+            err(config, "default must select foureyes-workspace")
+        profiles = data.get("permissions", {})
+        if not isinstance(profiles, dict) or any(not isinstance(p, dict) for p in profiles.values()):
+            err(config, "permissions must contain profile tables")
+            return
+        workspace = profiles.get("foureyes-workspace", {})
+        fs = workspace.get("filesystem", {})
+        if not isinstance(fs, dict) or not isinstance(fs.get(":workspace_roots", {}), dict):
+            err(config, "filesystem/workspace scopes must be tables")
+            return
+        scopes = fs.get(":workspace_roots", {})
+        if workspace.get("workspace_roots") or ":root" in fs:
+            err(config, "template must not add machine/global roots")
+        if fs.get(":minimal") != "read" or scopes.get(".") != "write":
+            err(config, "expected minimal reads and workspace writes")
+        if any(key not in {":minimal", ":workspace_roots", "glob_scan_max_depth"} for key in fs):
+            err(config, "unexpected filesystem grant; extra runtime paths require explicit reconciliation")
+        for target in (".git", ".codex", "AGENTS.md", "AGENTS.override.md"):
+            if scopes.get(target) != "read":
+                err(config, f"policy path must stay read-only -> {target}")
+        for target in ("**/.env", "**/.env.*", "**/secrets", "**/credentials", "**/*.pem", "**/*.key"):
+            if scopes.get(target) != "deny":
+                err(config, f"missing secret-path denial -> {target}")
+        for name, profile in profiles.items():
+            network = profile.get("network", {})
+            if not isinstance(network, dict):
+                err(config, f"network must be a table -> {name}")
+            elif network.get("enabled") is True:
+                err(config, f"template must not enable command networking -> {name}")
+        readonly = profiles.get("foureyes-readonly", {})
+        readonly_fs = readonly.get("filesystem", {})
+        readonly_scopes = readonly_fs.get(":workspace_roots", {}) if isinstance(readonly_fs, dict) else {}
+        if readonly.get("extends") != "foureyes-workspace" or not isinstance(readonly_scopes, dict) or readonly_scopes.get(".") != "read":
+            err(config, "readonly profile must inherit restrictions and narrow workspace access")
+    files = [p for p in OBSERVED if p.suffix == ".rules" and p.is_relative_to(ROOT / ".codex/rules")]
+    for path in files:
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            if not tree.body:
+                raise ValueError("empty command-rule set")
+            for statement in tree.body:
+                if not isinstance(statement, ast.Expr) or not isinstance(statement.value, ast.Call):
+                    raise ValueError("only literal prefix_rule calls supported by this static check")
+                call = statement.value
+                if not isinstance(call.func, ast.Name) or call.func.id != "prefix_rule" or call.args:
+                    raise ValueError("expected keyword-only prefix_rule")
+                kwargs = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords}
+                pattern = kwargs.get("pattern")
+                if not isinstance(pattern, list) or not pattern or any(
+                    not (isinstance(item, str) and item or isinstance(item, list) and item and
+                         all(isinstance(part, str) and part for part in item)) for item in pattern):
+                    raise ValueError("invalid prefix pattern")
+                if kwargs.get("decision") not in {"forbidden", "prompt"}:
+                    raise ValueError("template must not grant outside-sandbox allow (including implicit allow)")
+        except (SyntaxError, ValueError, TypeError) as exc:
+            err(path, f"invalid/rejected static command rules: {exc}")
+            continue
+        if native:
+            executable = shutil.which("codex")
+            if not executable:
+                err(path, "native command-rule parser requested but codex is unavailable")
+                continue
+            try:
+                result = subprocess.run([executable, "execpolicy", "check", "--rules", str(path),
+                                         "--", "git", "add", "harmless-fixture.txt"],
+                                        capture_output=True, text=True, timeout=20)
+                verdict = json.loads(result.stdout) if result.returncode == 0 else {}
+                if result.returncode or (path.name == "foureyes.rules" and verdict.get("decision") != "forbidden"):
+                    err(path, "native parser failed or forbidden VCS prefix did not match")
+            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                err(path, f"native command-rule check unavailable: {type(exc).__name__}")
+    if files:
+        print(f"Codex command rules: {len(files)} literal files checked; native parser {'requested' if native else 'NOT run'}; OS enforcement NOT established.")
+
+
 def check_no_local_paths() -> None:
     """A machine-local absolute path in a shipped file is a leak and breaks on clone."""
     pattern = re.compile(r"/Users/[a-z0-9_-]+/", re.I)
@@ -397,6 +547,7 @@ def main() -> int:
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
     parser.add_argument("--provider-root", type=Path, help="Explicit release or installed Claude root")
     parser.add_argument("--stats", action="store_true")
+    parser.add_argument("--native-policy", action="store_true", help="Parse observed Codex rules with local execpolicy; executes no requested command")
     args = parser.parse_args()
     if not configure(args):
         for message in errors:
@@ -416,6 +567,8 @@ def main() -> int:
     check_hooks()
     check_json()
     check_toml()
+    check_codex_context()
+    check_codex_permissions(args.native_policy)
     check_no_local_paths()
 
     for w in warnings:
