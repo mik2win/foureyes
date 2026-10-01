@@ -4,19 +4,29 @@
 Everything here is a property the kit already relies on being true. Nothing is style.
 Stdlib only — no pip install on the runner, and it runs identically on a laptop.
 
-  python3 tools/validate-kit.py          # check, exit 1 on any error
-  python3 tools/validate-kit.py --stats  # also print the listing-budget table
+  python3 tools/validate-kit.py --provider claude --stats
+  python3 tools/validate-kit.py --provider codex  # observed capabilities only
+  python3 tools/validate-kit.py --provider-root /tmp/project/.claude
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ROOT = REPO_ROOT / "claude"
+PROVIDER = "claude"
+OBSERVED: list[Path] = []
+REPO_DOCS: list[Path] = []
+SKILL_FILES: list[Path] = []
+AGENT_FILES: list[Path] = []
+HOOK_FILES: list[Path] = []
 
 # The harness truncates `description` + `when_to_use` at this many characters in the
 # skill listing. A skill that overruns it silently loses its trailing keywords — the
@@ -28,11 +38,102 @@ warnings: list[str] = []
 
 
 def err(path: Path, msg: str) -> None:
-    errors.append(f"{path.relative_to(ROOT)}: {msg}")
+    errors.append(f"{display(path)}: {msg}")
 
 
 def warn(path: Path, msg: str) -> None:
-    warnings.append(f"{path.relative_to(ROOT)}: {msg}")
+    warnings.append(f"{display(path)}: {msg}")
+
+
+def display(path: Path) -> str:
+    for base in (REPO_ROOT, ROOT):
+        if path.is_relative_to(base):
+            return str(path.relative_to(base))
+    return str(path)
+
+
+def safe_name(name: str) -> bool:
+    lower = name.lower()
+    return not (lower.startswith((".env", "secret", "credentials", "auth"))
+                or lower in {".git", "_backlog", ".ssh", ".aws", "sessions", "transcripts", "memory"}
+                or lower.endswith((".pem", ".key", ".p12", ".pfx", ".keystore"))
+                or lower in {"id_rsa", "id_ed25519"})
+
+
+def safe_files(root: Path) -> list[Path]:
+    """Never traverse development config, private stores or symlinks."""
+    found = []
+    for directory, dirs, names in os.walk(root, followlinks=False):
+        base = Path(directory)
+        dirs[:] = sorted(d for d in dirs if safe_name(d)
+                         and d not in {".claude", ".kit-incoming", ".kit-backups", ".bootstrap-backup", ".kit-base"}
+                         and not (base / d).is_symlink())
+        for name in sorted(names):
+            path = base / name
+            if safe_name(name) and not path.is_symlink() and path.is_file():
+                found.append(path)
+    return sorted(found)
+
+
+def configure(args: argparse.Namespace) -> bool:
+    global REPO_ROOT, ROOT, PROVIDER, OBSERVED, REPO_DOCS, SKILL_FILES, AGENT_FILES, HOOK_FILES
+    REPO_ROOT = args.repo_root.resolve()
+    PROVIDER = args.provider
+    ROOT = args.provider_root.resolve() if args.provider_root else REPO_ROOT / PROVIDER
+    legacy = all((REPO_ROOT / p).exists() for p in
+                 ("_kit/KIT.md", "skills", "PROJECT.template.md", "settings.template.json", "CLAUDE.snippet.md"))
+    if not args.provider_root and PROVIDER == "claude" and legacy:
+        if ROOT.exists():
+            err(REPO_ROOT, "ambiguous Claude source: select --provider-root <checkout>/claude or the legacy root")
+            return False
+        ROOT = REPO_ROOT
+    if not ROOT.is_dir():
+        err(ROOT, f"missing {PROVIDER} provider root")
+        return False
+    OBSERVED = safe_files(ROOT)
+    if ROOT == REPO_ROOT:  # Legacy source: keep repository infrastructure out of payload scope.
+        OBSERVED = [p for p in OBSERVED if p.relative_to(ROOT).parts[0] in
+                    {"skills", "agents", "hooks", "rules", "docs", "schemas", "output-styles", "_kit"}
+                    or p.name in {"PROJECT.template.md", "CLAUDE.snippet.md", "settings.template.json",
+                                  "settings.stop-gate.example.json", "settings.skill-hint.example.json",
+                                  "settings.notifications.example.json"}]
+    if not OBSERVED:
+        err(ROOT, "empty provider file set; no capabilities checked")
+        return False
+    if PROVIDER == "claude":
+        for name in ("skills", "agents", "hooks", "rules", "docs", "schemas", "output-styles", "_kit"):
+            if not any(p.is_relative_to(ROOT / name) for p in OBSERVED):
+                err(ROOT / name, "missing or empty expected Claude directory")
+        for name in ("PROJECT.template.md", "CLAUDE.snippet.md", "settings.template.json",
+                     "settings.stop-gate.example.json", "settings.skill-hint.example.json",
+                     "settings.notifications.example.json", "_kit/KIT.md"):
+            if ROOT / name not in OBSERVED:
+                err(ROOT / name, "missing expected Claude release file")
+        SKILL_FILES = sorted(ROOT.glob("skills/*/SKILL.md"))
+        AGENT_FILES = sorted(ROOT.glob("agents/*.md"))
+        HOOK_FILES = sorted(ROOT.glob("hooks/*.sh"))
+        for name, files in (("skills/*/SKILL.md", SKILL_FILES), ("agents/*.md", AGENT_FILES), ("hooks/*.sh", HOOK_FILES)):
+            if not files:
+                err(ROOT, f"empty expected glob: {name}")
+    else:
+        SKILL_FILES = sorted(ROOT.glob(".agents/skills/*/SKILL.md"))
+        AGENT_FILES = sorted(ROOT.glob(".codex/agents/*.toml"))
+        HOOK_FILES = sorted(ROOT.glob(".codex/hooks/*.sh"))
+    SKILL_FILES = [p for p in SKILL_FILES if p in OBSERVED]
+    AGENT_FILES = [p for p in AGENT_FILES if p in OBSERVED]
+    HOOK_FILES = [p for p in HOOK_FILES if p in OBSERVED]
+    capability_globs = (("skills", SKILL_FILES), ("agents", AGENT_FILES), ("hooks", HOOK_FILES)) if PROVIDER == "claude" else (
+        (".agents/skills", SKILL_FILES), (".codex/agents", AGENT_FILES), (".codex/hooks", HOOK_FILES))
+    for directory, files in capability_globs:
+        if (ROOT / directory).exists() and not files:
+            err(ROOT / directory, "capability directory present but expected file glob is empty")
+    REPO_DOCS = [REPO_ROOT / name for name in
+                 ("README.md", "README.ru.md", "CONTRIBUTING.md", "CHANGELOG.md", "CODE_OF_CONDUCT.md", "SECURITY.md")
+                 if (REPO_ROOT / name).is_file() and not (REPO_ROOT / name).is_symlink()]
+    for directory in ("guide", ".github"):
+        if not (REPO_ROOT / directory).is_symlink():
+            REPO_DOCS.extend(p for p in safe_files(REPO_ROOT / directory) if p.suffix == ".md")
+    return True
 
 
 def parse_frontmatter(text: str) -> dict | None:
@@ -81,8 +182,8 @@ def check_frontmatter_syntax() -> None:
     except ImportError:
         yaml = None
 
-    targets = sorted(ROOT.glob("skills/*/SKILL.md")) + sorted(ROOT.glob("agents/*.md")) \
-        + sorted(ROOT.glob("rules/**/*.md"))
+    targets = [p for p in OBSERVED if p.name == "SKILL.md" or
+               (p.suffix == ".md" and any(part in {"agents", "rules"} for part in p.relative_to(ROOT).parts))]
     for path in targets:
         text = path.read_text(encoding="utf-8")
         if not text.startswith("---\n"):
@@ -115,7 +216,7 @@ def check_frontmatter_syntax() -> None:
 def check_frontmatter_files() -> list[tuple[Path, dict]]:
     """skills/*/SKILL.md and agents/*.md must carry a name + description."""
     found = []
-    for path in sorted(ROOT.glob("skills/*/SKILL.md")):
+    for path in SKILL_FILES:
         fm = parse_frontmatter(path.read_text(encoding="utf-8"))
         if fm is None:
             err(path, "no YAML frontmatter")
@@ -127,7 +228,7 @@ def check_frontmatter_files() -> list[tuple[Path, dict]]:
             err(path, "empty or missing description")
         found.append((path, fm))
 
-    for path in sorted(ROOT.glob("agents/*.md")):
+    for path in AGENT_FILES if PROVIDER == "claude" else []:
         fm = parse_frontmatter(path.read_text(encoding="utf-8"))
         if fm is None:
             err(path, "no YAML frontmatter")
@@ -170,13 +271,9 @@ FENCE = re.compile(r"^```.*?^```", re.S | re.M)
 INLINE_CODE = re.compile(r"`([^`\n]+)`")
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+\.md)(?:#[^)]*)?\)")
 
-# Directories the kit itself owns. A backticked path starting with one of these names a
-# kit file and must resolve from the kit root — the same string in a skill is what a
-# session will hand to Read. Two deliberate exclusions:
-#   · a `.claude/`-prefixed path describes the *installed* layout in someone else's
-#     project, which does not exist here and is not ours to check;
-#   · `docs/` counts only in its flat form — `docs/adr/…` is the project's ADR
-#     directory, which the kit does not ship.
+# Unprefixed paths in payload refer to the provider, while repository docs can name
+# claude/ or codex/ explicitly. Installed kit paths map back to the selected release;
+# project-owned docs/adr and generated PROJECT.md/settings.json remain outside scope.
 KIT_DIRS = ("rules/", "skills/", "agents/", "hooks/", "_kit/", "schemas/")
 
 KIT_PATH = re.compile(
@@ -196,30 +293,63 @@ def check_links() -> None:
        a skill telling a session to `Read` a path is a link the reader follows, but no
        markdown tooling has ever checked it.
     """
-    for path in sorted(ROOT.rglob("*.md")):
-        rel = path.relative_to(ROOT)
-        if rel.parts[0] in (".git", "_backlog"):
-            continue
+    for path in sorted(set(REPO_DOCS + [p for p in OBSERVED if p.suffix == ".md"])):
         raw = path.read_text(encoding="utf-8")
         prose = INLINE_CODE.sub(" ", FENCE.sub("", raw))
 
         for target in MD_LINK.findall(prose):
-            if target.startswith(("http://", "https://", ".claude/")) or _placeholder(target):
+            if target.startswith(("http://", "https://")) or _placeholder(target):
                 continue
-            if not (path.parent / target).exists():
+            if target in {".claude/PROJECT.md", ".agents/PROJECT.md"}:
+                continue  # Generated project facts, never a shipped file.
+            resolved = installed_path(target, path) or (path.parent / target)
+            if not resolved.exists():
                 err(path, f"dead link -> {target}")
 
         for span in INLINE_CODE.findall(FENCE.sub("", raw)):
             span = span.strip()
-            if _placeholder(span) or not KIT_PATH.match(span):
+            if _placeholder(span):
                 continue
-            if not (ROOT / span.removeprefix(".claude/")).exists():
+            if span == ".claude/rules/project-overview.md" and any(
+                f"`{span}`" in line and "(if present)" in line for line in raw.splitlines()
+            ):
+                continue  # Optional project context, not required by these packs.
+            resolved = installed_path(span, path)
+            if resolved is None and span.startswith(("claude/", "codex/")):
+                relative = span.split("/", 1)[1]
+                if KIT_PATH.match(relative):
+                    resolved = REPO_ROOT / span
+            if resolved is None and KIT_PATH.match(span):
+                if path in REPO_DOCS:
+                    # Historical root docs (including CHANGELOG) describe Claude.
+                    # Their old paths must not be reinterpreted as partial Codex files.
+                    base = REPO_ROOT / "claude" if (REPO_ROOT / "claude").is_dir() else REPO_ROOT
+                else:
+                    base = ROOT if PROVIDER == "claude" else ROOT / ".agents"
+                resolved = base / span
+            if resolved is not None and not resolved.exists():
                 err(path, f"dead kit path in backticks -> {span}")
+
+
+def installed_path(target: str, referring: Path) -> Path | None:
+    prefixes = {".claude/": ROOT} if PROVIDER == "claude" else {
+        ".agents/": ROOT / ".agents", ".codex/": ROOT / ".codex"}
+    for prefix, base in prefixes.items():
+        if target.startswith(prefix) and KIT_PATH.match(target[len(prefix):]):
+            relative = target[len(prefix):]
+            # Pack CLAUDE.md describes that pack's conditional installed rules.
+            if PROVIDER == "claude" and referring.is_relative_to(ROOT / "_kit/rules-library"):
+                pack = referring.relative_to(ROOT / "_kit/rules-library").parts[0]
+                pack_target = ROOT / "_kit/rules-library" / pack / "claude" / relative
+                if pack_target.exists():
+                    return pack_target
+            return base / relative
+    return None
 
 
 def check_hooks() -> None:
     """Hooks must parse and be executable — a non-executable hook fails silently."""
-    for path in sorted(ROOT.glob("hooks/*.sh")):
+    for path in HOOK_FILES:
         if subprocess.run(["bash", "-n", str(path)], capture_output=True).returncode != 0:
             err(path, "bash syntax error")
         if not path.stat().st_mode & 0o111:
@@ -227,23 +357,34 @@ def check_hooks() -> None:
 
 
 def check_json() -> None:
-    for path in sorted(ROOT.rglob("*.json")):
-        if ".git" in path.parts or "_backlog" in path.parts:
-            continue
+    for path in (p for p in OBSERVED if p.suffix == ".json"):
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
             err(path, f"invalid JSON: {e}")
 
 
+def check_toml() -> None:
+    files = [p for p in OBSERVED if p.suffix == ".toml"]
+    if PROVIDER != "codex" or not files:
+        return
+    try:
+        import tomllib
+    except ImportError:
+        err(ROOT, "observed TOML requires Python 3.11+ (stdlib tomllib); TOML was NOT checked")
+        return
+    for path in files:
+        try:
+            tomllib.loads(path.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError as exc:
+            err(path, f"invalid TOML: {exc}")
+
+
 def check_no_local_paths() -> None:
     """A machine-local absolute path in a shipped file is a leak and breaks on clone."""
     pattern = re.compile(r"/Users/[a-z0-9_-]+/", re.I)
-    for path in sorted(ROOT.rglob("*")):
-        rel = path.relative_to(ROOT)
-        if not path.is_file() or rel.parts[0] in (".git", "_backlog", "tools"):
-            continue
-        if path.suffix not in (".md", ".json", ".sh", ".yaml", ".yml"):
+    for path in sorted(set(OBSERVED + REPO_DOCS)):
+        if path.suffix not in (".md", ".json", ".sh", ".yaml", ".yml", ".toml", ".rules"):
             continue
         for i, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
             if pattern.search(line):
@@ -251,13 +392,30 @@ def check_no_local_paths() -> None:
 
 
 def main() -> int:
-    stats = "--stats" in sys.argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--provider", choices=("claude", "codex"), default="claude")
+    parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
+    parser.add_argument("--provider-root", type=Path, help="Explicit release or installed Claude root")
+    parser.add_argument("--stats", action="store_true")
+    args = parser.parse_args()
+    if not configure(args):
+        for message in errors:
+            print(f"ERROR {message}")
+        return 1
+    scope_root = display(ROOT) if ROOT.is_relative_to(REPO_ROOT) else str(ROOT)
+    print(f"Scope: provider={PROVIDER}, root={scope_root}, observed={len(OBSERVED)} files; "
+          f"repository docs={len(REPO_DOCS)}")
+    if PROVIDER == "codex":
+        print("Codex scope: observed files only; absent capabilities are NOT checked; "
+              "no complete-release or operational claim; no Claude listing cap.")
     check_frontmatter_syntax()
     skills = check_frontmatter_files()
-    check_listing_budget(skills, stats)
+    if PROVIDER == "claude":
+        check_listing_budget(skills, args.stats)
     check_links()
     check_hooks()
     check_json()
+    check_toml()
     check_no_local_paths()
 
     for w in warnings:
@@ -265,8 +423,8 @@ def main() -> int:
     for e in errors:
         print(f"ERROR {e}")
 
-    print(f"\n{len(skills)} skills · {len(list(ROOT.glob('agents/*.md')))} agents · "
-          f"{len(list(ROOT.glob('hooks/*.sh')))} hooks checked — "
+    print(f"\n{len(skills)} skills · {len(AGENT_FILES)} agents · "
+          f"{len(HOOK_FILES)} shell hooks observed — "
           f"{len(errors)} errors, {len(warnings)} warnings")
     return 1 if errors else 0
 

@@ -19,18 +19,13 @@ git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
 [ -f <project>/CLAUDE.md ] && cp <project>/CLAUDE.md <project>/CLAUDE.md.bak
 
 # 3. Скопируйте содержимое кита в .claude/ проекта (пропустив git и инфраструктуру репозитория)
-rsync -a --exclude='.git' --exclude='.claude' --exclude='_backlog' --exclude='tools' \
-  --exclude='guide' --exclude='.github' --exclude='LICENSE' --exclude='CONTRIBUTING.md' \
-  --exclude='CHANGELOG.md' --exclude='CODE_OF_CONDUCT.md' --exclude='SECURITY.md' \
-  --exclude='.gitignore' \
-  /tmp/foureyes/ <project>/.claude/
+rsync -a /tmp/foureyes/claude/ <project>/.claude/
 
 # 4. Удалите клон — кит теперь живёт в вашем проекте
 rm -rf /tmp/foureyes
 ```
 
-Откатить всё до этого момента: `rm -rf <project>/.claude && mv <project>/.claude.bak
-<project>/.claude`, плюс `mv <project>/CLAUDE.md.bak <project>/CLAUDE.md`, если бэкапили.
+Откатить всё до этого момента: `rm -rf <project>/.claude && mv <project>/.claude.bak <project>/.claude`, плюс `mv <project>/CLAUDE.md.bak <project>/CLAUDE.md`, если бэкапили.
 
 5. Откройте проект в Claude Code и запустите **`/bootstrap`**. Он:
    - забэкапит файлы, которые собирается менять, затем определит пустой это проект или существующий и просканирует стек;
@@ -52,15 +47,13 @@ rm -rf /tmp/foureyes
 git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
 
 # 2. Положите её в staging-папку внутри проекта (пропустив git и инфраструктуру репозитория)
-rsync -a --exclude='.git' --exclude='.claude' --exclude='_backlog' --exclude='tools' \
-  --exclude='guide' --exclude='.github' --exclude='LICENSE' --exclude='CONTRIBUTING.md' \
-  --exclude='CHANGELOG.md' --exclude='CODE_OF_CONDUCT.md' --exclude='SECURITY.md' \
-  --exclude='.gitignore' \
-  /tmp/foureyes/ <project>/.claude/.kit-incoming/
+rsync -a /tmp/foureyes/claude/ <project>/.claude/.kit-incoming/
 
 # 3. Удалите клон
 rm -rf /tmp/foureyes
 ```
+Для старой установленной версии `/update-kit` подготовьте staging из `<checkout>/claude/`, как выше, и запустите её без аргументов. Передача всего нового checkout старому skill скопирует инфраструктуру репозитория. Обновлённый skill принимает явный `<checkout>/claude/`, выбирает `claude/` из нового checkout и поддерживает старый checkout root с `claude/_kit/KIT.md`, `skills/` и указанными templates. Development `.claude/` никогда не выбирается; неоднозначный source требует явного пути к payload.
+
 Затем откройте проект в Claude Code и запустите **`/update-kit`** (или `/update-kit <путь-к-новому-киту>`, и он сам подготовит staging). За один проход он:
 - читает `.claude/.kit-manifest.json` (базовую линию установки) и делает **3-way merge** — BASE (что отгрузил кит) vs MINE (ваш файл) vs THEIRS (новая версия), поэтому нетронутые файлы обновляются молча, а вас спрашивают **только на реальных конфликтах** (взять новое / оставить своё / слить); BASE — всегда файл в том виде, в каком его отгрузил кит, поэтому адаптированный файл остаётся вашим, пока кит его не изменит, а намеренно удалённый файл кита можно **исключить** навсегда, чтобы он не возвращался при каждом обновлении;
 - **никогда не трогает** файлы, принадлежащие проекту (`PROJECT.md`, `CONTEXT.md`, `docs/adr/`, бэклог и созданные вами навыки) — их нет в исходниках кита, поэтому merge до них не дотягивается;

@@ -81,12 +81,28 @@ Everything else falls out naturally and is **not** file-merged:
    `profile_status: ACTIVE`. If it's missing or still `TEMPLATE`, STOP — tell the user to run
    `/bootstrap` first (this skill updates an existing install; it is not the first install).
 2. Stage **THEIRS**:
-   - If `$ARGUMENTS` is a path to a new kit checkout, copy it into the staging dir, excluding the
-     kit's own dev dirs:
+   - If `$ARGUMENTS` is a path, select **only the Claude payload** before staging. A payload signature is `_kit/KIT.md`, `skills/`, `PROJECT.template.md`, `settings.template.json` and `CLAUDE.snippet.md` together. A new checkout has that signature under `claude/`; a legacy checkout has it at its root. An explicit payload path (including `<checkout>/claude/`) uses its own signature. Never select development `.claude/`. If both root and child signatures exist, STOP and request an explicit payload path; do not guess.
      ```bash
+     KIT_SOURCE="$ARGUMENTS"
+     kit_signature() {
+       [ -f "$1/_kit/KIT.md" ] && [ -d "$1/skills" ] && \
+         [ -f "$1/PROJECT.template.md" ] && [ -f "$1/settings.template.json" ] && \
+         [ -f "$1/CLAUDE.snippet.md" ]
+     }
+     if kit_signature "$KIT_SOURCE/claude"; then
+       if kit_signature "$KIT_SOURCE"; then
+         echo "Ambiguous source: pass the explicit Claude payload path" >&2
+         exit 1
+       fi
+       KIT_SOURCE="$KIT_SOURCE/claude"
+     fi
+     kit_signature "$KIT_SOURCE" || { echo "Missing Claude payload signature" >&2; exit 1; }
      mkdir -p .claude/.kit-incoming
-     rsync -a --delete --exclude='.git' --exclude='.claude' --exclude='.claude copy' \
-       --exclude='_backlog' --exclude='guide' "$ARGUMENTS"/ .claude/.kit-incoming/
+     rsync -a --delete --exclude='/.git' --exclude='/.claude' --exclude='/.claude copy' \
+       --exclude='/_backlog' --exclude='/tools' --exclude='/guide' --exclude='/assets' \
+       --exclude='/.github' --exclude='/.gitignore' --exclude='/README*' --exclude='/LICENSE' \
+       --exclude='/CONTRIBUTING.md' --exclude='/CHANGELOG.md' --exclude='/CODE_OF_CONDUCT.md' \
+       --exclude='/SECURITY.md' --exclude='/codex' "$KIT_SOURCE"/ .claude/.kit-incoming/
      ```
    - Else if `.claude/.kit-incoming/` already exists (the user dropped it there manually), use it.
    - Else STOP and tell the user: drop the new kit version into `.claude/.kit-incoming/` (or pass

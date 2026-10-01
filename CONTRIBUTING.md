@@ -6,12 +6,12 @@ Thanks for looking. FourEyes is a `.claude/` bundle, not an application — so "
 
 ```bash
 git clone https://github.com/mik2win/foureyes.git && cd foureyes
-python3 tools/validate-kit.py --stats     # stdlib only, nothing to install
+python3 tools/validate-kit.py --provider claude --stats     # stdlib only, nothing to install
 ```
 
-The validator checks skill/agent frontmatter, the skill-listing budget, dead links (both markdown links and backticked kit paths), hook syntax and executable bits, JSON validity, and machine-local paths that leaked into committed files. CI runs exactly this, plus an advisory `shellcheck` pass over `hooks/`. **Run it before you open a PR** — a green local run is the whole gate.
+The validator checks skill/agent frontmatter, the skill-listing budget, dead links (both markdown links and backticked kit paths), hook syntax and executable bits, JSON validity, and machine-local paths that leaked into committed files. CI runs exactly this, plus an advisory `shellcheck` pass over `claude/hooks/`. The default provider is Claude; `--provider codex` reports only observed capabilities and fails if its root is missing or empty. **Run it before you open a PR** — a green local run is the whole gate.
 
-To actually exercise a change, copy the kit into a throwaway project's `.claude/` and run it. Reading a skill is not testing a skill.
+To actually exercise a change, copy `claude/` into a throwaway project's `.claude/` and run it. Reading a skill is not testing a skill.
 
 ## The rules the kit holds itself to
 
@@ -21,9 +21,9 @@ These are the kit's own rules applied to the kit. A PR that breaks one will be a
 
 **Evidence over assertion.** Claims in skills, rules, and the README are expected to be checkable. "Should work" is not a smoke test. If you measured something, say what you measured and on what; if you didn't, don't imply you did. The kit deliberately publishes results that argue *against* it (`guide/en/evidence.md`) — keep that habit.
 
-**Skills carry invariant logic only.** Every project-specific fact (stack, paths, commands, layers, domain) belongs in `PROJECT.md`, which `/bootstrap` writes. If your change makes a skill know something about a particular stack, it probably belongs in a rule pack under `_kit/rules-library/` instead.
+**Skills carry invariant logic only.** Every project-specific fact (stack, paths, commands, layers, domain) belongs in `PROJECT.md`, which `/bootstrap` writes. If your change makes a skill know something about a particular stack, it probably belongs in a rule pack under `claude/_kit/rules-library/` instead.
 
-**Mind the always-on budget.** Only `rules/_generic/core.md` loads unconditionally, and three A/B rounds found that a *larger* always-on tier bought cost, not quality. Adding always-on text needs a reason beyond "it seems useful". Prefer a `paths:`-scoped rule, or a doc the rule points at.
+**Mind the always-on budget.** Only `claude/rules/_generic/core.md` loads unconditionally, and three A/B rounds found that a *larger* always-on tier bought cost, not quality. Adding always-on text needs a reason beyond "it seems useful". Prefer a `paths:`-scoped rule, or a doc the rule points at.
 
 **Respect the listing budget.** Every model-invocable skill's `description` is spent on every request. `validate-kit.py --stats` prints the per-skill budget; the cap is 1536 characters and the validator warns within 10% of it. Most skills should carry `disable-model-invocation: true` (41 of 49 do) — the kit is manual-first on purpose.
 
@@ -35,10 +35,10 @@ These are the kit's own rules applied to the kit. A PR that breaks one will be a
 
 | You're changing | Read first | Also update |
 |---|---|---|
-| a skill | [`skills/writing-skills/SKILL.md`](skills/writing-skills/SKILL.md) | the "What's in it" table and Layout tree in [`guide/en/reference.md`](guide/en/reference.md), `/which-skill`'s catalog, and any prose count (`N of the kit's M skills`) |
-| an agent | [`rules/_generic/delegation.md`](rules/_generic/delegation.md) | check the harness doesn't strip tools you declared |
-| a rule | [`_kit/rules-library/PACKS.md`](_kit/rules-library/PACKS.md) | the rule's `description:` frontmatter records what it absorbed — keep provenance greppable |
-| a hook | the warn-not-block contract above | `settings.template.json`, or a `settings.*.example.json` if it's opt-in |
+| a skill | [`claude/skills/writing-skills/SKILL.md`](claude/skills/writing-skills/SKILL.md) | the "What's in it" table and Layout tree in [`guide/en/reference.md`](guide/en/reference.md), `/which-skill`'s catalog, and any prose count (`N of the kit's M skills`) |
+| an agent | [`claude/rules/_generic/delegation.md`](claude/rules/_generic/delegation.md) | check the harness doesn't strip tools you declared |
+| a rule | [`claude/_kit/rules-library/PACKS.md`](claude/_kit/rules-library/PACKS.md) | the rule's `description:` frontmatter records what it absorbed — keep provenance greppable |
+| a hook | the warn-not-block contract above | `claude/settings.template.json`, or a `claude/settings.*.example.json` if it's opt-in |
 | the README or the guide | — | **both** languages: `README.md` + `README.ru.md`, `guide/en/*.md` + the matching `guide/ru/*.md` |
 
 ### Both languages, always

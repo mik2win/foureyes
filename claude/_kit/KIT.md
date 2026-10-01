@@ -52,16 +52,13 @@ removed on purpose so no update re-adds them.
 
 1. (Existing project) back up first so you can fully restore:
    `cp -r <project>/.claude <project>/.claude.bak` and `cp <project>/CLAUDE.md <project>/CLAUDE.md.bak` (if present).
-2. Copy the kit's contents into the target project: `cp -r foureyes/. <project>/.claude/`
-   (or move it there).
+2. Copy only the Claude payload into the target project: `rsync -a foureyes/claude/ <project>/.claude/`. Repository branding, tools, guide, GitHub files and development `.claude/` stay in the checkout. A legacy checkout uses its root payload with the repository exclusions from that version; never copy the whole new checkout.
 3. Open the project in Claude Code and run `/bootstrap`. It backs up the files it touches,
    then at the end asks **keep or roll back** before cleaning up build-time files.
 4. Answer the stack/domain questions and the reconciliation questions.
 5. Smoke-test: `/analyst` then run the profile's `test` command.
 
-To pull a **newer kit version** into this project later, drop it into `.claude/.kit-incoming/`
-(or pass its path) and run `/update-kit` — it 3-way merges against `.kit-manifest.json` and
-re-adapts in one pass, instead of re-copying by hand (`skills/update-kit/`).
+To pull a **newer kit version** into this project later, stage only `<checkout>/claude/` into `.claude/.kit-incoming/` and run `/update-kit` without arguments. This also works with an older installed skill. The updated skill accepts the explicit provider path, a new checkout (selects `claude/`), or a legacy checkout root with `_kit/KIT.md`, `skills/` and named templates; ambiguous sources stop for explicit selection. It never chooses development `.claude/`. The installed `.claude/` structure and manifest format stay unchanged (`skills/update-kit/`).
 
 To remove the kit later, run `/teardown` — it cleans up leftovers, or fully uninstalls and
 restores the pre-kit backup (`skills/teardown/`).

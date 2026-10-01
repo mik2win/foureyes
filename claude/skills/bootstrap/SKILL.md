@@ -270,8 +270,7 @@ and back up any pre-existing file into `$BK` before overwriting it (see Phase 0.
      block library commented in that region, and step 4 below.
 5. **`.claude/commands/`** — install `commit.md` always; install `pr.md` (GitHub) or
    `mr.md` (GitLab) per detected git host. Copy from `_kit/templates/commands/`.
-5a. **`tools/`** — two project-side scripts, installed **only when they have work to do**; each is
-   stdlib-Python and report-only. `lint-refs.py` (dead paths cited by `CLAUDE.md` and `.claude/`)
+5a. **`tools/`** — two project-side scripts, installed **only when they have work to do**; each is stdlib-Python and report-only. Their maintained source remains `<checkout>/tools/lint-{refs,board}.py`, beside the provider payload `<checkout>/claude/`, not inside it. Use the explicit repository source for these individual scripts as before; never copy repository infrastructure into `.claude/`. `lint-refs.py` (dead paths cited by `CLAUDE.md` and `.claude/`)
    installs whenever the project keeps committed instructions — that is always, after this run —
    and gets its command row (`refs:lint`) in `PROJECT.md` → Commands plus a step in `/preflight`.
    `lint-board.py` installs **only if the backlog is wave-structured** (an `<epic>/RUN-ORDER.md`

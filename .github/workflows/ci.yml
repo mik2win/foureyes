@@ -21,7 +21,7 @@ jobs:
       # kit paths), hook syntax + executable bit, JSON, machine-local paths.
       # Stdlib only — nothing to install.
       - name: Validate kit
-        run: python3 tools/validate-kit.py --stats
+        run: python3 tools/validate-kit.py --provider claude --stats
 
       # The validator parses hooks; this runs a real linter over them. Advisory:
       # a style opinion from shellcheck should not block a documentation PR.
@@ -29,4 +29,4 @@ jobs:
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          shellcheck -S warning hooks/*.sh
+          shellcheck -S warning claude/hooks/*.sh

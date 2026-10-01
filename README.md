@@ -23,11 +23,7 @@ git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
 [ -f <project>/CLAUDE.md ] && cp <project>/CLAUDE.md <project>/CLAUDE.md.bak
 
 # 3. Copy the kit into the project's .claude/ (repo infrastructure stays behind)
-rsync -a --exclude='.git' --exclude='.claude' --exclude='_backlog' --exclude='tools' \
-  --exclude='guide' --exclude='.github' --exclude='LICENSE' --exclude='CONTRIBUTING.md' \
-  --exclude='CHANGELOG.md' --exclude='CODE_OF_CONDUCT.md' --exclude='SECURITY.md' \
-  --exclude='.gitignore' \
-  /tmp/foureyes/ <project>/.claude/
+rsync -a /tmp/foureyes/claude/ <project>/.claude/
 
 # 4. Drop the clone — the kit now lives in your project
 rm -rf /tmp/foureyes
