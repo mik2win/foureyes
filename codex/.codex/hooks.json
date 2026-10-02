@@ -1,0 +1,59 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/sessionstart.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/sessionstart.sh\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/guard-bash.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' 'Policy installation unavailable; operator review required.' >&2; exit 2; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/guard-bash.sh\"",
+            "timeout": 40
+          }
+        ],
+        "matcher": "^(Bash|apply_patch)$"
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/guard-secrets.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/guard-secrets.sh\"",
+            "timeout": 40
+          }
+        ],
+        "matcher": "^apply_patch$"
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/precompact.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/precompact.sh\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/subagent-stop.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/subagent-stop.sh\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ]
+  }
+}

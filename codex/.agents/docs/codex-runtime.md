@@ -40,9 +40,9 @@ Native probes on codex-cli 0.159.3/macOS verified safe workspace operations, pro
 | Delegated results | Use available wait/result/message mechanisms and consume final output | A launch ID or notification is not a collected result; limits/authorization come from the live host |
 | Read-only work | Explicit role prohibition plus effective sandbox | Shared filesystem and inherited live policy do not prove per-role isolation |
 | Durable state | Active plan, project notes and explicit handoff | No Claude project-memory import, automatic reinjection or transcript-store access |
-| Hooks | Definitions under `.codex/`, dependencies installed locally, operator-reviewed activation | S04 owns handlers; no hook trust bypass, no auto-allow, no unsupported `ask` |
+| Hooks | Definitions under `.codex/`, dependencies installed locally, operator-reviewed activation | [Hook contract](../../.codex/hooks/README.md): direct fixtures PASS; native delivery/activation UNVERIFIED; no auto-allow or unsupported `ask` |
 
-Agents, hooks and skills are delivered by their respective later workflow groups; do not invoke absent files. Model and reasoning defaults follow the active session; source model names are provenance only. Formatting/verification automation is OFF until explicitly opted in with exact profile commands. [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills), [hooks](https://learn.chatgpt.com/docs/hooks).
+Agents and skills are delivered by their respective later workflow groups; do not invoke absent files. Model and reasoning defaults follow the active session; source model names are provenance only. Hooks ship with OFF automation gates; formatting/verification/board execution requires reviewed optional wiring, the corresponding `.codex/hooks/automation.json` opt-in and exact profile commands. Hooks do not request expanded permissions or authorize a command. Native activation still requires normal project trust and operator review through `/hooks`. [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills), [hooks](https://learn.chatgpt.com/docs/hooks).
 
 ## Evidence and activation
 

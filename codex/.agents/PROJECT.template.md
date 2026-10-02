@@ -49,6 +49,8 @@ Exact reviewed shell strings; `n/a` means no command is configured. Skills must 
 | test:targeted | `n/a` |
 | lint | `n/a` |
 | format | `n/a` |
+| board:status | `n/a` |
+| board:lint | `n/a` |
 | typecheck | `n/a` |
 | build | `n/a` |
 | deploy | `n/a` |
@@ -121,7 +123,7 @@ Instructions and enforcement are separate; read [docs/codex-runtime.md](docs/cod
 - **Forbidden commands:** <additional project restrictions, or n/a; map individually, never import broad allowlists>
 - **Egress note:** <non-secret constraints, or n/a>
 - **Effective permission profile / command rules:** <observed names and evidence path, or UNVERIFIED>
-- **Hook opt-ins:** format OFF; verify OFF; board OFF until explicitly enabled with installed dependencies and exact commands.
+- **Hook opt-ins:** format, verify, board, skill_hint and stop_notification OFF in `.codex/hooks/automation.json`; optional events need reviewed wiring as well. Format/verify/board need exact Commands entries; board also needs installed `.agents/tools/lint-board.py`. Read the [hook contract](../.codex/hooks/README.md).
 
 ## Project skills
 

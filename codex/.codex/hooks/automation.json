@@ -1,0 +1,10 @@
+{
+  "format": false,
+  "verify": false,
+  "board": false,
+  "skill_hint": false,
+  "stop_notification": false,
+  "skill_hint_min_score": 5,
+  "skill_hint_min_hits": 2,
+  "timeout_seconds": 30
+}

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/verify-stop.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/verify-stop.sh\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ]
+  }
+}

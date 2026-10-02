@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$PWD\"; while [ ! -f \"$root/.codex/hooks/skill-hint.sh\" ]; do [ \"$root\" != / ] || { printf '%s\\n' '{}'; exit 0; }; root=\"${root%/*}\"; [ -n \"$root\" ] || root=/; done; bash \"$root/.codex/hooks/skill-hint.sh\"",
+            "timeout": 40
+          }
+        ]
+      }
+    ]
+  }
+}
