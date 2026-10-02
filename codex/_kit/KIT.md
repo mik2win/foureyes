@@ -29,3 +29,11 @@ The manifest distinguishes exact kit ownership from project facts, mixed section
 Read [pack metadata and selection](rules-library/PACKS.md) only when considering stack packs. Entry indexes are build-time route inputs, not nested/root AGENTS replacements. Runtime/model discovery, permission and hook delivery must be verified in the actual host; parsing files is not proof of activation.
 
 Use [project-local migration](../.agents/docs/kit-migration.md) for an existing Claude adaptation. The deterministic helper preserves source and targets, requires reviewed actions and retains recovery state; installation does not establish operational activation.
+
+## Catalog and provider boundary
+
+The source core catalog contains 50 skills: 49 original workflows plus manual `migrate`. Command templates and selected pack skills are separate. Sixteen role definitions and five packs ship per provider; actual installed totals depend on selection, exclusions and project additions. Use only this provider payload, never the checkout root or development configuration. Claude slash commands and Codex dollar mentions are distinct invocation surfaces.
+
+Claude and Codex may coexist, but source/local/upstream changes need explicit reconciliation; there is no automatic bidirectional sync. Native import is optional and outside the FourEyes updater: it supplies no kit BASE/ownership reconstruction. Existing hash-only source state does not provide content for a three-way merge.
+
+Installed files are not proof of native activation or workflow quality. Codex kit version 1 requires Python 3.11+; the observed runtime baseline is codex-cli 0.160.0 on macOS, with Claude Code 2.1.268 present. Trusted effective project loading, hook review/delivery, role selection/inheritance/results and skill discovery/routing remain unverified. Instructions and literal command rules do not establish universal permission enforcement. Codex automation stays OFF pending separate exact-command opt-ins. Tool whitelist, turn-cap, native memory/fork and ask-tier equivalents are not claimed; native import adaptation is deferred.

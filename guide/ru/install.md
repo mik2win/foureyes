@@ -1,83 +1,107 @@
 [← README](../../README.ru.md) · [English](../en/install.md) · **Русский**
 
-# Установка, обновление, удаление
+# Установка, обновление, миграция, удаление
 
-<a id="integrate"></a>
+## Перед установкой
 
-## Интеграция в новый проект
+Выберите Claude Code или Codex. Используйте существующий абсолютный project root и отдельный release checkout; review files должны находиться вне обоих. `python3` ниже должен быть Python 3.11+. Выполняйте shell steps по одному и останавливайтесь при провале проверки. Сохраните свой backup существующей конфигурации; raw copy допустим только для новой `.claude/`. Не копируйте checkout root или development configuration в consumer.
 
-> **Только первая установка.** Сырое копирование ниже — для проекта, который **ещё не** забутстраплен. Чтобы подтянуть *более новую* версию кита в уже забутстрапленный проект, **не** копируйте руками — используйте **`/update-kit`** (см. [Обновление кита](#update-kit)); он сохраняет ваши адаптации.
-
-Шаги 1–4 запускайте откуда угодно, **кроме** каталога `<project>`, заменив `<project>` на путь к вашему проекту. Клон репозитория уже есть? Укажите его путь в шаге 3 и пропустите шаги 1 и 4.
-
-```bash
-# 1. Склонируйте кит во временное место — НЕ внутрь проекта
-git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
-
-# 2. (существующий проект) забэкапьте всё, что кит может перезаписать, чтобы полностью восстановиться потом
-[ -e <project>/.claude ]   && cp -r <project>/.claude <project>/.claude.bak
-[ -f <project>/CLAUDE.md ] && cp <project>/CLAUDE.md <project>/CLAUDE.md.bak
-
-# 3. Скопируйте содержимое кита в .claude/ проекта (пропустив git и инфраструктуру репозитория)
-rsync -a /tmp/foureyes/claude/ <project>/.claude/
-
-# 4. Удалите клон — кит теперь живёт в вашем проекте
-rm -rf /tmp/foureyes
-```
-
-Откатить всё до этого момента: `rm -rf <project>/.claude && mv <project>/.claude.bak <project>/.claude`, плюс `mv <project>/CLAUDE.md.bak <project>/CLAUDE.md`, если бэкапили.
-
-5. Откройте проект в Claude Code и запустите **`/bootstrap`**. Он:
-   - забэкапит файлы, которые собирается менять, затем определит пустой это проект или существующий и просканирует стек;
-   - составит черновик `.claude/PROJECT.md` (спросив у вас домен и всё неоднозначное);
-   - выберет паки правил из `_kit/rules-library/`, подходящие стеку;
-   - на существующей кодовой базе **согласует** допущения каждого пака с реальным кодом и спросит, как разрешать расхождения (принять / ослабить / пропустить);
-   - сгенерирует `.claude/rules/`, `settings.json`, git-команды и подключит `CLAUDE.md`;
-   - спросит **оставить или откатить**, затем **приберёт** `_kit/` и `*.template.*`.
-6. Дымовой тест: запустите `/analyst` (он интервьюирует исходя из домена в профиле) и команду `test` из профиля. На существующем проекте посмотрите ещё `git diff` по `CLAUDE.md` и `.gitignore` — `/bootstrap` вливает в них блок, а не переписывает файл, и именно это слияние стоит прочитать своими глазами.
-
-<a id="update-kit"></a>
-
-## Обновление кита
-
-Когда выходит более новая версия кита и вы хотите её в проекте, который **уже забутстраплен** — не теряя адаптированных навыков, вашего `PROJECT.md`, `CONTEXT.md`, ADR или бэклога — используйте **`/update-kit`** вместо повторного копирования:
-
-```bash
-# 1. Склонируйте новую версию во временное место
-git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
-
-# 2. Положите её в staging-папку внутри проекта (пропустив git и инфраструктуру репозитория)
-rsync -a /tmp/foureyes/claude/ <project>/.claude/.kit-incoming/
-
-# 3. Удалите клон
-rm -rf /tmp/foureyes
-```
-Для старой установленной версии `/update-kit` подготовьте staging из `<checkout>/claude/`, как выше, и запустите её без аргументов. Передача всего нового checkout старому skill скопирует инфраструктуру репозитория. Обновлённый skill принимает явный `<checkout>/claude/`, выбирает `claude/` из нового checkout и поддерживает старый checkout root с `claude/_kit/KIT.md`, `skills/` и указанными templates. Development `.claude/` никогда не выбирается; неоднозначный source требует явного пути к payload.
-
-Затем откройте проект в Claude Code и запустите **`/update-kit`** (или `/update-kit <путь-к-новому-киту>`, и он сам подготовит staging). За один проход он:
-- читает `.claude/.kit-manifest.json` (базовую линию установки) и делает **3-way merge** — BASE (что отгрузил кит) vs MINE (ваш файл) vs THEIRS (новая версия), поэтому нетронутые файлы обновляются молча, а вас спрашивают **только на реальных конфликтах** (взять новое / оставить своё / слить); BASE — всегда файл в том виде, в каком его отгрузил кит, поэтому адаптированный файл остаётся вашим, пока кит его не изменит, а намеренно удалённый файл кита можно **исключить** навсегда, чтобы он не возвращался при каждом обновлении;
-- **никогда не трогает** файлы, принадлежащие проекту (`PROJECT.md`, `CONTEXT.md`, `docs/adr/`, бэклог и созданные вами навыки) — их нет в исходниках кита, поэтому merge до них не дотягивается;
-- **переадаптирует на месте** (без отдельного `/bootstrap`): перегенерирует `settings.json`, `guard-bash.sh`, блоки в `CLAUDE.md`/`.gitignore` и заново согласует паки правил с новой версией;
-- сначала бэкапит и спрашивает **оставить или откатить**, затем пишет свежий манифест.
-
-Детекция основана на хешах, поэтому работает даже когда `.claude/` в `.gitignore` (git не используется). *Легаси*-проект без манифеста один раз откатывается к более шумному 2-way diff, а затем получает манифест, чтобы будущие обновления были тихими.
-
-## Удаление кита
-
-Запустите **`/teardown`** и выберите охват:
-- **Убрать остатки** — удалить build-time-материал (`_kit/`, `*.template.*`, `CLAUDE.snippet.md`, старые снапшоты `.bootstrap-backup/`), оставив рабочую конфигурацию.
-- **Удалить полностью** — восстановить проект в состояние до кита из бэкапа `.claude.bak/` / `CLAUDE.md.bak` (или, под git, `git checkout -- .claude CLAUDE.md && git clean -fd .claude`).
-
-Bootstrap обратим и сам по себе: он бэкапит перед записью и в конце спрашивает **оставить или откатить**, поэтому отклонённый прогон не оставляет следов.
-
-## Установка и lifecycle Codex
-
-Используйте явный release `codex/` и Python 3.11+; не копируйте его поверх существующих `.agents/` или `.codex/`. `$bootstrap` согласует факты проекта, packs и scopes, `$update-kit` обновляет kit или повторно адаптирует ту же версию, `$teardown` показывает preview cleanup/removal либо rollback одной transaction. [Lifecycle contract](../../codex/.agents/docs/kit-lifecycle.md) задаёт reviewed JSON options и plans, ownership, настоящие BASE bytes и recovery.
+## Claude Code: fresh setup
 
 ```sh
-python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json
-# После review конкретного плана в рамках разрешённой установки:
-python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json --apply
+git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
+project=/absolute/project
+test -d "$project" || exit 1
+test ! -e "$project/.claude" && test ! -L "$project/.claude" || exit 1
+mkdir "$project/.claude" || exit 1
+rsync -a --exclude='.git' --exclude='_backlog' --exclude='.env*' --exclude='*.pem' --exclude='*.key' --exclude='secrets' --exclude='credentials' /tmp/foureyes/claude/ "$project/.claude/"
 ```
 
-Установленные helpers находятся в `.agents/tools/`; update требует явный новый release, а lint, hooks, cleanup, teardown и journal recovery не зависят от source checkout. `lint-refs.py --provider codex --project /project` проверяет Codex-only instructions; auto проверяет обоих providers. Manifest v2 сохраняет pristine source/transformed BASE content и точное ownership. Existing profiles, scopes, текст вне managed blocks и user settings сохраняются; collisions и неоднозначные merges блокируют apply. Commit всегда составляет только текст и command; PR/MR skills устанавливаются условно по согласованному Git host, push/publication выполняет оператор. Native discovery, effective permissions и hook activation требуют отдельного runtime review; установка не меняет trust storage.
+Откройте проект в Claude Code и запустите `/bootstrap`. Он составляет `.claude/PROJECT.md`, согласует предположения стека, устанавливает выбранные packs, создаёт commands и дополняет `CLAUDE.md`/settings. Проверьте backup и предложение keep/rollback. Для существующих `.claude/` используйте `/update-kit`, не raw copy. Local settings принадлежат проекту; staging recipe не предусматривает их замену.
+
+## Codex: fresh setup и профиль проекта
+
+Используйте тот же clone. Сначала preview, затем apply:
+
+```sh
+project=/absolute/project
+review=/absolute/review
+mkdir -p "$review"
+python3 /tmp/foureyes/codex/.agents/tools/kit-lifecycle.py bootstrap --project "$project" --kit-source /tmp/foureyes/codex --plan "$review/install.json"
+python3 /tmp/foureyes/codex/.agents/tools/kit-lifecycle.py bootstrap --project "$project" --kit-source /tmp/foureyes/codex --plan "$review/install.json" --apply
+```
+
+Без options устанавливаются generic rules, TEMPLATE profile и `commit`; automation остаётся OFF. Создайте `options.json` вне проекта с полным проверенным `profile` string, `git_host` (`github`, `gitlab`, `none`), опциональными `board`, `local_artifacts`, exclusions и выбранными `packs`. Профиль строится по [PROJECT.template.md](../../codex/.agents/PROJECT.template.md): замените placeholders проверенными stack, paths, domain, точными commands, audience и artifact policy. Не угадывайте test/formatter commands. Неполный профиль остаётся TEMPLATE.
+
+Для свежего проекта добавьте `--options "$review/options.json"` в обе строки bootstrap. После минимальной установки согласуйте профиль через update ниже. `$bootstrap` — workflow entrypoint после discovery установленного skill; release CLI работает до discovery. Каждый выбранный pack требует адресных entry/assumption/rule reviews и фактических scopes. Preview выдаёт `review_hash` tokens; примите, ослабьте или пропустите конкретные decisions и повторяйте preview до устранения pending/conflicting items. Пересечение Ruby/Rails/PostgreSQL conventions требует composition review. Полные формы options и resolutions — в [lifecycle contract](../../codex/.agents/docs/kit-lifecycle.md).
+
+## Обновление обоих providers
+
+Claude: клонируйте новый release в свободный каталог вне проекта. Для старых установленных skills положите **только** provider payload в `.claude/.kit-incoming/`, затем запустите `/update-kit`:
+
+```sh
+rsync -a --exclude='.git' --exclude='_backlog' --exclude='.env*' --exclude='*.pem' --exclude='*.key' --exclude='secrets' --exclude='credentials' /absolute/new-release/claude/ "$project/.claude/.kit-incoming/"
+```
+
+Текущий `/update-kit /absolute/new-release/claude` выбирает этот payload; он также принимает relocated checkout или legacy root по `_kit/KIT.md`, `skills/` и именованным templates. Development `.claude/` не выбирается; неоднозначный source требует явного payload. Существующие hash-only manifests помогают установить равенство, но не предоставляют BASE bytes для content merge. Divergence без проверенного pristine baseline требует manual review. Model-driven adaptation и качество merge остаются непроверенными.
+
+Codex: используйте установленный helper, явный новый release и проверенные options вне target:
+
+```sh
+python3 "$project/.agents/tools/kit-lifecycle.py" update --project "$project" --kit-source /absolute/new-release/codex --options "$review/options.json" --plan "$review/update.json"
+python3 "$project/.agents/tools/kit-lifecycle.py" update --project "$project" --kit-source /absolute/new-release/codex --options "$review/options.json" --plan "$review/update.json" --apply
+```
+
+Manifest v2 владеет точными files/managed sections. `.agents/.kit-base/` хранит настоящие source/transformed BASE bytes; `.kit-backups/` — preimages затронутых файлов и journals; `.kit-incoming/` — staging. Same-version re-adaptation и новые updates сохраняют local scopes, project facts и excluded paths. Local-only edits сохраняются, upstream-only edits обновляются, disjoint edits могут слиться по BASE; overlaps или missing/corrupt BASE требуют review. Не заменяйте эти каталоги целиком и не удаляйте persistent state как template cleanup.
+
+## Claude → Codex migration и coexistence
+
+`/migrate` и `$migrate` используют реализованный deterministic CLI. Поддерживаются только project-local FourEyes и адресные adaptations; unfamiliar artifacts требуют manual conversion. Planning не выполняет source hooks, shell commands или stack probes. Исходные `.claude/` и `CLAUDE.md`, существующие Codex policy/config/hooks и unrelated files сохраняются.
+
+```sh
+python3 /tmp/foureyes/tools/migrate-kit.py --project "$project" --kit-source /tmp/foureyes --plan "$review/migration.json"
+python3 /tmp/foureyes/tools/migrate-kit.py --project "$project" --kit-source /tmp/foureyes --apply --plan "$review/migration.json" --resolutions "$review/resolutions.json"
+```
+
+Для каждого preview создавайте новое свободное имя plan/report. Изучите actions, manual/unsupported outcomes и fingerprints. Не редактируйте plan ради снятия conflicts. `resolutions.json` привязывает точный plan и action hashes к проверенным keep-target, accept-proposed или точному merge content; см. [migration contract и schema](../../codex/.agents/docs/kit-migration.md). Убирайте `--resolutions` только для полностью resolved plan. Apply отклоняет changed inputs и unresolved actions до записи. Source/custom commands остаются ручными и нетронутыми; non-excluded `pr.md`/`mr.md` выбирают native operator-only bundles с обычной проверкой target collisions. Hash-only или неизвестные source versions не позволяют выдумать исторический BASE.
+
+Оба providers могут сосуществовать. Автоматического bidirectional sync нет: последующие source/local/upstream changes требуют явного migration/update review. Unchanged repeat — no-op; target-only changes сохраняются, source-only changes обновляются, overlapping changes конфликтуют. Native [import](https://learn.chatgpt.com/docs/import) — опциональный baseline вне этого engine; после import проверьте permissions, hooks и command templates. FourEyes не предоставляет native importer adapter, восстановление BASE/ownership или интеграцию updater. Не накладывайте import на managed installation без review collisions; memories/chats, user-level setup и credentials вне FourEyes migration.
+
+## Conflicts и recovery
+
+При ненулевом exit остановите зависимую работу. Сохраните report и transaction id. Migration exits: 0 resolved preview/apply/recovery/no-op; 2 invalid/unsafe usage; 3 manual/conflict/stale review; 4 I/O/interruption. Lifecycle exits: 0 success/no-op; 2 preview conflicts; 3 invalid/stale/recovery input. Это разные интерфейсы.
+
+Замените `<transaction-id>` на id из report. Выберите подходящую команду ниже; resume и rollback — альтернативы, у двух helpers разные flags:
+
+```sh
+python3 "$project/.agents/tools/migrate-kit.py" --project "$project" --resume <transaction-id>
+python3 "$project/.agents/tools/migrate-kit.py" --project "$project" --rollback <transaction-id>
+python3 "$project/.agents/tools/kit-lifecycle.py" resume --project "$project" --transaction <transaction-id> --apply
+python3 "$project/.agents/tools/kit-lifecycle.py" rollback --project "$project" --transaction <transaction-id> --plan "$review/rollback.json"
+python3 "$project/.agents/tools/kit-lifecycle.py" rollback --project "$project" --transaction <transaction-id> --plan "$review/rollback.json" --apply
+```
+
+Migration recovery записывает по retained journal без live release или нового plan. Lifecycle resume использует retained journal; rollback требует preview и идентичного plan. Pending transactions блокируют новый apply. Whole-write-set fingerprint checks отказываются перезаписывать поздние owned-file edits без частичного восстановления. Per-file replacement durable, но whole-project atomic transaction нет. Если удаление затрагивает installed recovery tools, до начала сохраните их копию вне reversed write set; package `kit_lifecycle/` должен остаться рядом.
+
+## Cleanup и teardown
+
+Claude: `/teardown` предлагает build-time cleanup или uninstall с backups. Проверьте точные paths и восстанавливайте только owned changes; избегайте удаления каталогов целиком при наличии local additions.
+
+Codex: выберите cleanup одного recorded staging transaction или teardown owned installation files. Сделайте preview каждой операции, проверьте conflicts, затем apply:
+
+```sh
+python3 "$project/.agents/tools/kit-lifecycle.py" cleanup --project "$project" --transaction <transaction-id> --plan "$review/cleanup.json"
+python3 "$project/.agents/tools/kit-lifecycle.py" cleanup --project "$project" --transaction <transaction-id> --plan "$review/cleanup.json" --apply
+python3 "$project/.agents/tools/kit-lifecycle.py" teardown --project "$project" --plan "$review/remove.json"
+python3 "$project/.agents/tools/kit-lifecycle.py" teardown --project "$project" --plan "$review/remove.json" --apply
+```
+
+Modified/project-owned/unmanifested files и outside managed prose сохраняются или дают conflict. BASE и backups остаются для recovery. Snapshot pruning — отдельный явный scope. Claude source, credentials, trust, application files, context и ADRs вне Codex teardown ownership.
+
+## Hooks, activation и permissions
+
+После install/migration проверьте `.agents/PROJECT.md`, root guidance/overrides, INDEX scopes, effective `.codex/config.toml` profile и legacy-setting conflicts. В новой сессии проверьте `/skills`, role selection и фактически loaded instructions. Project hooks Codex требуют trusted project layers и review точных definitions через `/hooks`; changed definitions требуют нового review. Installation не записывает trust state. [Официальное поведение hooks](https://learn.chatgpt.com/docs/hooks).
+
+Formatting/verification/board gates в `.codex/hooks/automation.json` по умолчанию OFF; их включение требует отдельных exact-command opt-ins, optional hook wiring и installed dependencies. Перед включением изучите [hook activation](../../codex/.codex/hooks/README.md). Ask-tier equivalence, source Notification/Elicitation и native fork/memory equivalents unsupported или deferred; Windows hook delivery и reinjection/notification delivery непроверены.
+
+Instructions и role metadata не являются permission enforcement. Command-network OFF не ограничивает hosted search, connectors, MCP, browser traffic или approved escalations. Literal command rules пропускают flags/aliases/scripts/APIs (`git -C . add` не совпадает); проверьте native guard delivery и effective restrictions harmless operations на своей платформе. Успешная установка файлов не подтверждает permissions parity. [Runtime contract](../../codex/.agents/docs/codex-runtime.md), [ограничения capabilities](evidence.md).

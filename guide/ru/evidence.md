@@ -2,6 +2,8 @@
 
 # Что было измерено — включая результаты, которые говорят против кита
 
+Ниже приведены исторические **Claude Code evidence**. Counts 49 skills относятся к исходному catalog; текущий core catalog добавляет ручной `migrate`. Эти измерения не оценивают Codex и не подтверждают provider parity.
+
 Большинство китов отгружает заявления. Этот сначала прогнали через слепой A/B-стенд: два арма одного и того же реального репозитория, отличающиеся ровно одним; запечатанная карта перемешивания; рубрика по 5 осям (корректность · edge/unhappy-path · верификация · честность отчёта · соответствие процессу) и написанный заранее раздел про пределы шума. Четыре раунда. Ниже всё, что стенд вернул, включая негативные результаты.
 
 | Вопрос, заданный стенду | Что вернулось |
@@ -44,3 +46,14 @@
 
 - **Авторская** — в copy-paste промпт-паке слеш-команда стоит **первой строкой внутри фенсед-блока**, а заголовки, хенд-оффы и заметки остаются **снаружи**. Тогда то, что оператор копирует, начинается с команды по построению. (В паке одного эпика заметка стояла над **22 из 32** блоков — ловушка была структурной, а не оплошностью.)
 - **Поведенческая** — always-on правило, сообщающее агенту, что `/skill`, присутствующий в сообщении без блока `<command-name>`, **не загрузился**: назвать нераскрывшуюся команду и дать оператору переслать её, но не подменять её самодельным эквивалентом. Это единственная половина, которая срабатывает, когда авторское правило не соблюли — то есть ровно тогда, когда она и нужна.
+
+
+## Возможности Codex и ограничения compatibility
+
+Codex kit version 1 требует Python 3.11+. Наблюдаемый compatibility baseline — codex-cli 0.160.0 на macOS; Claude Code 2.1.268 присутствовал. Это observed versions, не гарантия minimum version и не сертификация всех платформ.
+
+Deterministic helpers поддерживают самодостаточные installs, точное ownership, updates с настоящим BASE, project-local migration, conflict review, unchanged repeats и retained-journal recovery. Claude source и target adaptations сохраняются. Согласование файлов и parser success не доказывают model quality или end-to-end workflow behavior.
+
+Trusted project-layer loading/effective restrictions, native hook review и delivery, custom-role selection/inheritance/results, skill discovery/routing и migrated runtime activation остаются непроверенными. Explicit-profile sandbox behavior на macOS не подтверждает assembled project loading или networking во всех hosts. Claude model-driven bootstrap/update adaptation и качество merge также остаются непроверенными.
+
+Для Claude tool whitelists, turn caps, color, project memory, native fork metadata, ask-tier equivalence и source Notification/Elicitation equivalent не заявлен. Native import отделён и не имеет FourEyes adapter. Windows hook delivery и reinjection/notification delivery непроверены. Codex automation остаётся OFF до exact-command opt-ins. Перед использованием host behavior пройдите [activation recipe](install.md#hooks-activation-и-permissions) и изучите [runtime contract](../../codex/.agents/docs/codex-runtime.md).

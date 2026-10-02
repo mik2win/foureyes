@@ -154,3 +154,11 @@ alongside whatever stack packs apply.
   it to the `allow` list in `settings.template.json` and to this manifest.
 - Project-specific skills/agents → do NOT add them to the kit; create them in the
   project after bootstrap.
+
+## Catalog and provider boundary
+
+The source core catalog contains 50 skills: 49 original workflows plus manual `migrate`. Command templates and selected pack skills are separate. Sixteen role definitions and five packs ship per provider; actual installed totals depend on selection, exclusions and project additions. Use only this provider payload, never the checkout root or development configuration. Claude slash commands and Codex dollar mentions are distinct invocation surfaces.
+
+Claude and Codex may coexist, but source/local/upstream changes need explicit reconciliation; there is no automatic bidirectional sync. Native import is optional and outside the FourEyes updater: it supplies no kit BASE/ownership reconstruction. Existing hash-only source state does not provide content for a three-way merge.
+
+Installed files are not proof of native activation or workflow quality. Codex kit version 1 requires Python 3.11+; the observed runtime baseline is codex-cli 0.160.0 on macOS, with Claude Code 2.1.268 present. Trusted effective project loading, hook review/delivery, role selection/inheritance/results and skill discovery/routing remain unverified. Instructions and literal command rules do not establish universal permission enforcement. Codex automation stays OFF pending separate exact-command opt-ins. Tool whitelist, turn-cap, native memory/fork and ask-tier equivalents are not claimed; native import adaptation is deferred.

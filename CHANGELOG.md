@@ -2,9 +2,20 @@
 
 All notable changes to FourEyes are documented here.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Because the kit is installed by copying files into a project's `.claude/`, "version" means *the kit source you copied from* — `/update-kit` reconciles a newer version against the manifest written at install time.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each provider has its own source payload: `claude/` or `codex/`. Update reconciles an explicit newer source against installation state; Codex retains real BASE bytes and exact ownership for deterministic merge/recovery. A source version is separate from runtime activation.
 
 ## [Unreleased]
+
+### Added
+
+- Project-local Codex distribution with 50 core skills, 16 TOML roles, five selectable packs, explicit rule routing and manual command bundles. Python 3.11+ lifecycle supports reviewed install/update/cleanup/teardown and retained-journal recovery.
+- Project-local Claude → Codex migration with deterministic preview, fingerprint-bound reviews, guarded apply, unchanged repeats and resumable recovery. Original Claude source, existing target adaptations and unrelated files are preserved; unfamiliar/custom behavior requires manual review.
+- Paired English/Russian provider setup, reference catalogs, migration/recovery and activation guidance. Codex hook automation starts OFF; trusted loading, native hook delivery, role selection and skill routing require host verification. No provider-parity or Codex model-quality claim.
+
+### Changed
+
+- Claude source payload lives in `claude/`; fresh installs copy only that payload. Updated source selection accepts explicit, relocated and legacy payload layouts; old installations can stage only `claude/` before invoking their existing updater.
+- Migration inventories real project-local Claude command definitions and selects non-excluded PR/MR bundles without executing source command behavior. Existing target collisions and BASE checks still require review.
 
 ## [0.2.0] — 2026-09-24
 

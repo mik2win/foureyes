@@ -1,97 +1,77 @@
-![FourEyes — a disciplined feature pipeline for Claude Code. 49 skills, 16 subagents, rule packs, hooks, MIT.](assets/banner.png)
+![FourEyes — workflow kits for Claude Code and Codex](assets/banner.png)
 
 **English** · [Русский](README.ru.md)
 
 # FourEyes 🤓
 
-> A self-contained `.claude/` that turns any repo into a disciplined feature factory — one adaptive pipeline from discovery to shipped code, backed by a fleet of subagents that report signal, not noise.
+A project-local feature pipeline for **Claude Code and Codex**: discovery → spec → plan → implementation → review. Each provider ships 50 core skills (49 workflows plus `migrate`), 16 agent roles and five optional stack packs. Command skills and pack skills are separate from the core catalog.
 
-*Two meanings, both meant. **Four-eyes** is the kid in glasses who actually read the manual. The **four-eyes principle** is the rule that no consequential work is accepted on one pair of eyes. This kit automates the second one so you can afford to be the first.*
+The four-eyes principle makes consequential work pass a second review. FourEyes supplies stage gates, bounded findings, project profiles and durable plans. Codex installation and migration support file reconciliation and recovery; native activation and workflow quality still need verification in your host.
 
-Drop it into a project's `.claude/`, run `/bootstrap`, and you get a stack-adaptive feature pipeline (`/discover → /analyst → /prepare → /implement`), 49 skills, 16 subagents, always-on rules, and hooks — all tailored to *your* repo, with no per-project skill rewrites.
+## Choose a provider
+
+| Provider | Install | Invoke |
+|---|---|---|
+| Claude Code | Copy only `claude/` into a fresh project `.claude/`, then `/bootstrap` | `/prepare`, `/implement`, `/which-skill` |
+| Codex | Preview and apply `codex/` with Python 3.11+ and the lifecycle CLI | `$prepare`, `$implement`, `$which-skill`; `/skills` lists skills |
 
 ## Quick start
 
-**1. Copy the kit into your project.** Replace `<project>` with your project's path and run this from anywhere *except* inside that project — the clone is temporary scaffolding, not something you keep:
+Clone into an unused location outside your project. The Claude recipe refuses an existing `.claude/`; existing installations use the [update instructions](guide/en/install.md). Run the shell steps one at a time and stop on failure.
 
-```bash
-# 1. Clone the kit to a temporary location — NOT inside your project
+```sh
 git clone https://github.com/mik2win/foureyes.git /tmp/foureyes
-
-# 2. Back up everything the kit and /bootstrap can overwrite
-[ -e <project>/.claude ]   && cp -r <project>/.claude <project>/.claude.bak
-[ -f <project>/CLAUDE.md ] && cp <project>/CLAUDE.md <project>/CLAUDE.md.bak
-
-# 3. Copy the kit into the project's .claude/ (repo infrastructure stays behind)
-rsync -a /tmp/foureyes/claude/ <project>/.claude/
-
-# 4. Drop the clone — the kit now lives in your project
-rm -rf /tmp/foureyes
+project=/absolute/project
+test -d "$project" || exit 1
+test ! -e "$project/.claude" && test ! -L "$project/.claude" || exit 1
+mkdir "$project/.claude" || exit 1
+rsync -a --exclude='.git' --exclude='_backlog' --exclude='.env*' --exclude='*.pem' --exclude='*.key' --exclude='secrets' --exclude='credentials' /tmp/foureyes/claude/ "$project/.claude/"
 ```
 
-**2. Open the project in Claude Code and run `/bootstrap`.** It scans your stack, drafts `.claude/PROJECT.md` (asking you about the domain and anything ambiguous), installs matching rule packs, wires `CLAUDE.md` and `settings.json`, then asks **keep or roll back**. Nothing is written without a backup, and a rejected run leaves no trace.
+Open that project in Claude Code and run `/bootstrap`. Review its profile, stack assumptions, backups and proposed changes before accepting them.
 
-**3. Try it.** Run `/analyst` and answer a few questions, or just ask `/which-skill "<what you're about to do>"` and let it route you.
+For Codex, use Python 3.11+ as `python3`, the same clone and an existing absolute project root. Put review files in a separate directory outside both project and release. Run the preview, inspect it, then run the apply line:
 
-Two things worth knowing before you run it: an existing `.claude/settings.local.json` **survives** (the copy adds files, it never deletes yours), and if your stack has no rule pack in the library, `/bootstrap` says so and offers to proceed with the generic rules only — it doesn't guess. Full walkthrough, update, and uninstall: [guide/en/install.md](guide/en/install.md).
-
-## Where do I start?
-
-| You're holding | Type this |
-|---|---|
-| a new feature, still fuzzy | `/discover` → `/analyst` → `/prepare` → `/implement` |
-| a small, well-understood change | `/prepare` → `/implement`, then `/code-review` |
-| a bug | `/diagnose`, then `/tdd` or `/test` to lock the fix |
-| an unfamiliar or inherited codebase | `/onboard` |
-| an outcome you can't spec technically | `/idea` — it asks in plain language and drives the pipeline itself |
-| a whole surface to audit ("review every screen") | `/prompt-master` (program pass) → cards → `/prepare` each |
-| no idea which of the 49 fits | `/which-skill "<your situation>"` |
-
-```text
-  MAIN PIPELINE
-     /discover  →   /analyst   →   /prepare   →   /implement   →   /code-review + /test
-     (research)     (spec)         (plan)          (build)           (verify)
-                       ▲              ▲                │
-                    /grill         /grill      test-first slice → /tdd
-                       └──── /domain-model: CONTEXT.md glossary + ADRs (shared language) ────┘
-
-  BEFORE COMMITTING  /spike (one risk) · /prototype (compare designs) · /select-tech
-  PARALLEL WAVES     /prepare (decompose) → N × /implement → /epic-status (next wave?)
-  SHIP               /close-epic → /preflight (suite · deps · security · docs → GO/NO-GO)
-  LEARN              /retro — recurring lessons from deviation reports, back into your rules
+```sh
+project=/absolute/project
+review=/absolute/review
+mkdir -p "$review"
+python3 /tmp/foureyes/codex/.agents/tools/kit-lifecycle.py bootstrap --project "$project" --kit-source /tmp/foureyes/codex --plan "$review/install.json"
+python3 /tmp/foureyes/codex/.agents/tools/kit-lifecycle.py bootstrap --project "$project" --kit-source /tmp/foureyes/codex --plan "$review/install.json" --apply
 ```
 
-The full map — every skill, every recommended chain, and the same flow as a Mermaid diagram — is in [guide/en/reference.md](guide/en/reference.md).
+This minimal Codex install uses generic rules, a TEMPLATE profile, a manual `commit` draft skill and automation OFF. Complete project facts and optional pack reviews through the [full setup recipe](guide/en/install.md) before treating the profile as active. Start a new Codex session and review effective permissions, skill/role discovery and hooks.
 
-## What you get
+## Where to start
 
-- **A pipeline, not a pile.** `discover → spec → plan → build → review` as one self-propelling flow with stage gates, not 200 à-la-carte agents.
-- **Subagents that respect your context window.** Every finder honors one **Finding Contract** — bounded, structured findings (`path:line` + severity + effort + concrete harm) — so a 10-agent review returns signal, not an 8k-token dump.
-- **Drop-in and stack-adaptive.** `/bootstrap` reads your repo into `PROJECT.md`; skills stay generic and adapt at runtime. Porting = copy + bootstrap, never editing skills.
-- **Survives long work.** The plan is the single source of truth across compaction and sessions, so you can resume mid-feature without re-explaining.
-- **A learning loop.** Every `/implement` writes a Deviation Report; `/retro` mines them for recurring patterns and folds the lessons back into your rules.
-- **The agent never publishes code without you.** `git add`/`commit`/`merge`/`push` are denied in `settings.json` and hard-blocked by a hook — it prints the command, you run it.
+| Task | Claude Code | Codex |
+|---|---|---|
+| New feature | `/discover` → `/analyst` → `/prepare` → `/implement` | `$discover` → `$analyst` → `$prepare` → `$implement` |
+| Small clear change | `/prepare` → `/implement` → `/code-review` | `$prepare` → `$implement` → `$code-review` |
+| Bug | `/diagnose`, then `/tdd` or `/test` | `$diagnose`, then `$tdd` or `$test` |
+| Unfamiliar codebase | `/onboard` | `$onboard` |
+| Find the right workflow | `/which-skill` | `$which-skill` |
+| Existing Claude project → Codex | `/migrate` with explicit release | `$migrate` with explicit release |
 
-Skills are **manual by default**: 41 of 49 carry `disable-model-invocation: true` and run only when *you* type them. That is deliberate, it has a measured cost, and there are three escape hatches — [the whole trade-off, with numbers](guide/en/evidence.md#skills-are-manual-by-default--and-the-three-escape-hatches).
+An invocation authorizes its current stage; later stages retain their own gates. Among the original 49 workflows, 41 are manual and eight are eligible for implicit invocation. `migrate` and command skills are manual. Codex uses `allow_implicit_invocation` metadata; live discovery and routing must be checked after installation.
 
-## Honest about what's proven
+## Capabilities and limits
 
-The kit was put on a blind A/B bench before it was published: two arms of the same real repository, a sealed mixing map, a 5-axis rubric, four rounds, ~40 judged sessions. The results that argue *against* the kit are published alongside the ones that don't — the always-on rule tier bought **no measurable quality gain** across three rounds (it is merely cheaper), which is why it was cut from 13 rules to 4. One Python repo, n=2 per cell, a model as judge: directional, not a benchmark. The stack packs (ruby / rails / react-ts / postgres) were never in an arm at all.
+Codex kit version 1 requires Python 3.11+. Installation, BASE-backed update, migration, conflict detection and journal recovery support exact file ownership and preserve project adaptations. Successful file operations do not establish trusted project loading, hook delivery, agent selection, permission parity or model quality. Review the [runtime limits](codex/.agents/docs/codex-runtime.md) and [installation guide](guide/en/install.md).
 
-Read the full table, negatives included → [guide/en/evidence.md](guide/en/evidence.md).
+Formatting, test and board automation are OFF by default in Codex. The kit drafts commit/push/publication commands for the operator. Instructions and literal command rules do not cover every flag, alias, script, API or host tool; verify effective sandbox and guards before relying on them.
+
+Historical blind A/B results concern **Claude Code only**. They include negative findings and do not demonstrate a Codex quality uplift. [Read the evidence and limitations](guide/en/evidence.md).
 
 ## Learn more
 
-| | |
+| Guide | Contents |
 |---|---|
-| [guide/en/reference.md](guide/en/reference.md) | Every skill, agent, rule, hook, and the repo layout · recommended flows · design principles |
-| [guide/en/install.md](guide/en/install.md) | Full install walkthrough · `/update-kit` (3-way merge) · `/teardown` |
-| [guide/en/evidence.md](guide/en/evidence.md) | What the A/B bench measured, including the results against the kit |
-| [guide/en/why.md](guide/en/why.md) | The discipline layer · how it differs from catalogs and methodologies · why copy-in, not a plugin |
-| [docs/](docs/) | The reference material the kit itself reads: 22 agent failure modes, generation-from-the-inside, decision craft, prompt patterns, how prose about the code goes false |
+| [Install](guide/en/install.md) | Fresh setup, profile, update, migration, recovery, teardown and activation |
+| [Reference](guide/en/reference.md) | Core skills, conditional commands, packs, roles and source/installed layout |
+| [Evidence](guide/en/evidence.md) | Historical Claude measurements and Codex capability limits |
+| [Why](guide/en/why.md) | Workflow design and distribution choices |
 
-Russian versions of all four live in [guide/ru/](guide/ru/).
+Both providers can coexist in one project. Source, local and upstream changes require explicit reconciliation; there is no automatic bidirectional sync. Native `/import` is optional and separate from the FourEyes migration/update engine.
 
-**Lineage.** FourEyes builds on ideas popularized by [Matt Pocock's skills](https://github.com/mattpocock/skills) and [obra/superpowers](https://github.com/obra/superpowers) — the one-question interview, living ubiquitous language + ADRs, deep-module design, a discover→ship methodology. What it adds is a disciplined multi-agent layer and a portable, stack-adaptive distribution. Method is borrowed, not text; both upstreams are MIT, as is FourEyes ([LICENSE](LICENSE)). More: [guide/en/why.md](guide/en/why.md).
-
-Contributions welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md). The rule packs are the least-proven part of the kit and the most useful thing to fix.
+FourEyes builds on ideas popularized by [Matt Pocock](https://github.com/mattpocock/skills) and [obra/superpowers](https://github.com/obra/superpowers). See [CONTRIBUTING.md](CONTRIBUTING.md), the provider reference material in [claude/docs/](claude/docs/) and [codex/.agents/docs/](codex/.agents/docs/), and the [MIT License](LICENSE).

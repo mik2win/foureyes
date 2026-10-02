@@ -1,54 +1,38 @@
 [← README](../../README.ru.md) · [English](../en/why.md) · **Русский**
 
-# Почему FourEyes устроен именно так
+# Почему FourEyes устроен так
 
-## Слой дисциплины — то, чего вы не найдёте в другом ките
+## Слой дисциплины
 
-Большинство китов даёт вам *workflow*. Форма конвейера (`discover → ship`, интервью по одному вопросу, живые глоссарии) реальна, но не уникальна — это общая методология, и FourEyes [отдаёт должное своей родословной](#why-foureyes). Отличает FourEyes **слой дисциплины под workflow**: явная модель того, *как агенты ломаются*, и контрмеры, вшитые в структуру, а не в надежду. Если брать отсюда что-то одно — берите это.
+FourEyes связывает этапы workflow явными input/output gates. Профиль хранит факты; skills — процедуры; plans — scope и resume state. Ограниченный формат findings связывает evidence, severity и concrete harm, чтобы reviewer мог оценить результат без чтения неограниченного transcript.
 
-- **Полевой каталог из 22 режимов отказа агентов** — [`claude/docs/agent-failure-modes.md`](../../claude/docs/agent-failure-modes.md). Каждая запись — это *симптом → механизм (почему так происходит) → контрмера → где кит уже её вшил*. `/retro` классифицирует повторяющиеся проблемы по этому каталогу; `/writing-skills` проектирует новые навыки *против* него. Большинство китов отгружает «best practices»; этот отгружает теорию дефектов и лечение для каждого.
-- **Правила «изнутри генерации»** — [`claude/docs/self-knowledge.md`](../../claude/docs/self-knowledge.md) плюс дистиллированные правила [`self-knowledge`](../../claude/rules/_generic/core.md), [`diligence`](../../claude/rules/_generic/core.md) и [`decision-craft`](../../claude/rules/_generic/core.md). Они бьют по тем дефолтам, которые сильная модель *не* исправит сама: вспомненные факты по умолчанию устаревшие (сверяйтесь с lockfile, а не с памятью); доказательства выводятся до вердикта (написанный первым вердикт заякоривает анализ под себя); нельзя честно ревьюить то, что только что написал (настоящий review уходит в свежий контекст); переписывания регрессируют к среднему по обучению (удивляющий код считается несущим, пока не доказано обратное); усилие — это *распределение, а не мотивация* (done — это внешний список, сложное идёт первым, домашку не возвращают обратно). Это поведенческий override, а не подбадривание.
-- **Greppability как архитектурный контракт** — [`claude/rules/_generic/code.md`](../../claude/rules/_generic/code.md). Посылка: *следующий сопровождающий — это агент, который навигирует поиском по точному имени*, поэтому любая будущая инвентаризация (`/sweep`, доказательство мёртвого кода, аудит) полна ровно настолько, насколько её видит поиск. Один символ = одно greppable-место определения; никаких имён, собираемых в рантайме, вне объявленного перечислимого шва. Boilerplate — не оправдание: человеческий мотив метапрограммирования (усталость от печати) к агенту не применим, а издержки бьют по агентам сильнее.
-- **Состязательная верификация с разными линзами** — **Finding Contract** по всему флоту плюс **panel mode** у `finding-verifier`: N клонов с одинаковым брифом делят слепые зоны (их согласие — это эхо), поэтому CRITICAL-находки получают по одной *отдельной линзе* на инстанс (корректность / безопасность / воспроизводится ли), default-REFUTED и голосование большинством. Независимость покупается формулировкой, а не количеством голов.
+Reference material providers объясняет [agent failure modes](../../claude/docs/agent-failure-modes.md), [decision craft](../../claude/docs/decision-craft.md), [working with agents](../../claude/docs/working-with-agents.md) и [claims about code](../../claude/docs/claims-audit-patterns.md). Эквивалентные workflow references также поставляются в [Codex docs](../../codex/.agents/docs/). Это design contracts; наличие файлов не доказывает native activation или улучшение качества.
 
-Workflow — это та часть, которую вы узнаете по другим китам. Слой дисциплины — та часть, из-за которой review на 10 агентов возвращает сигнал, а не уверенный шум.
+## Workflow и адаптация проекта
 
-<a id="why-foureyes"></a>
+`discover` → `analyst` → `prepare` → `implement` даёт каждому этапу адресный artifact. Review и tests оценивают implementation; missing gate остаётся открытым. `PROJECT.md` задаёт stack, paths, exact commands, domain и artifact policy, позволяя generic skills работать с разными проектами. Stack packs выбираются явно и согласуются с фактическими conventions.
 
-## Почему FourEyes, а не очередная коллекция агентов
+Durable plans, deviation reports, handoffs и `retro` поддерживают долгую работу и накопление уроков. Delegation briefs задают scope, required rubrics и output contracts. Independent review требует collected independent results; несколько labels или parent review своей работы не дают такого evidence.
 
-Большинство репозиториев под Claude Code — это *каталоги*: куча независимых агентов, которые вы связываете сами. FourEyes — противоположность: **один мнение-имеющий путь с гейтами качества**, спроектированный так, чтобы оставаться generic.
+## Модель distribution
 
-- **Конвейер, а не куча.** `discover → spec → plan → build → review` как единый самодвижущийся поток, а не 200 агентов à la carte.
-- **Субагенты, уважающие ваше контекстное окно.** Каждый finder соблюдает единый **Finding Contract** — ограниченные структурированные находки (`path:line` + severity + effort + конкретный вред) — поэтому review на 10 агентов возвращает сигнал, а не дамп на 8k токенов. Эта дисциплина, применённая ко всему флоту, — та часть, которой больше нигде нет.
-- **Drop-in и адаптация к стеку.** `/bootstrap` вычитывает ваш репозиторий в `PROJECT.md`; навыки остаются generic и подстраиваются в рантайме. Портирование = копия + bootstrap, никогда не правка навыков. Дизайн стеко-нейтрален по построению — ни один навык не называет язык — но *обкатан* он на Python; паки ruby / rails / react-ts / postgres отгружены без проверки стендом.
-- **Переживает долгую работу.** План — единственный источник истины через компакцию и сессии (*Artifact-Continuity Contract*): возобновляйтесь посреди фичи без повторных объяснений. Stage gates делают конвейер механическим: каждая стадия проверяет предыдущий артефакт на входе и возвращает слабый с причинами, вместо того чтобы молча компенсировать ниже по потоку.
-- **Обучающийся цикл, а не статичный пак.** Каждый `/implement` пишет Deviation Report; `/retro` добывает из них (плюс из handoff'ов и логов diagnose) повторяющиеся, подтверждённые доказательствами паттерны и вплавляет уроки обратно в ваши правила и профиль — кит адаптируется к вашему проекту со временем.
+У каждого provider свой project-local payload. Claude копирует `claude/` в `.claude/` для fresh setup, затем `/bootstrap` адаптирует его. Codex устанавливает declared `.agents/` и `.codex/` files и managed AGENTS block через deterministic Python lifecycle. Installed helpers работают без source checkout; updates требуют явного нового release. [Установка и обновление](install.md).
 
-**Родословная — честно об истоках.** FourEyes стоит на идеях, популяризованных [навыками Matt Pocock](https://github.com/mattpocock/skills) и [obra/superpowers](https://github.com/obra/superpowers) (неотступное интервью по одному вопросу, живой ubiquitous language + ADR, дизайн глубоких модулей, методология discover→ship — с поклоном в сторону DDD Эрика Эванса и *A Philosophy of Software Design* Джона Оустерхаута). FourEyes добавляет **дисциплинированный мульти-агентный слой** (Finding Contract) и **портируемую, адаптирующуюся к стеку дистрибуцию** (`PROJECT.md` + `/bootstrap` + stack-паки правил), чтобы вся методология ложилась в любой репозиторий и оставалась generic.
+| Contract | Claude Code | Codex |
+|---|---|---|
+| Invocation | `/name` | `$name` или `/skills` |
+| Project facts | `.claude/PROJECT.md` | `.agents/PROJECT.md` |
+| Markdown rules | Native scoped rules | Explicit AGENTS/INDEX routing |
+| Roles | Markdown agent definitions | TOML roles; host selection требует проверки |
+| Runtime policy | Settings и hooks | Permission profiles, command rules и reviewed hooks |
+| Review format | Output style | Явно читаемый output contract |
 
-Заимствован *метод*, а не текст — ни один файл здесь не является копией их файлов, и навыки двух китов различаются структурой, фазами и форматом вывода. Оба апстрима под MIT, как и FourEyes ([LICENSE](../../LICENSE)); упоминание выше — долг идеям независимо от того, чего требует лицензия.
+Copy-in сохраняет project ownership и adaptations. Exact manifests и retained BASE bytes позволяют согласовывать изменения; missing BASE требует manual decision. Границы lifecycle тоже видимы: нет whole-repository copy, автоматического home/trust import или автоматического bidirectional sync между providers.
 
-## FourEyes против двух распространённых архетипов
+## Что подтверждает evidence
 
-| | **Каталоги** (wshobson, VoltAgent) | **Методологии** (superpowers, mattpocock) | **FourEyes** |
-|---|---|---|---|
-| Форма | агенты à la carte, которые вы связываете сами | поток навыков с мнением | поток с мнением **+ портируемая дистрибуция** |
-| Адаптация к вашему репозиторию | вручную | через корневой документ | `/bootstrap` → `PROJECT.md`, навыки остаются generic |
-| Контроль мульти-агентного шума | по агенту, ad hoc | лёгкий | единый **Finding Contract** на весь флот |
-| Always-on-правила | редко | редко | generic- и stack-паки правил со `paths:`-скоупом |
-| Выживание контекста | — | файлы плана/handoff | Artifact-Continuity Contract (план = SSOT) |
+Исторические [Claude A/B evidence](evidence.md) включают отрицательные находки об always-on tier и implicit activation. Они не измеряют Codex. Поддержка Codex file lifecycle/migration и native interface syntax не доказывает model-quality uplift, operational parity или all-platform enforcement. Перед использованием runtime behavior проверьте actual activation и permissions.
 
-<a id="distribution-model"></a>
+## Истоки и лицензия
 
-## Модель распространения
-
-FourEyes отгружается **копированием внутрь**, а не как чистый плагин — намеренно. По состоянию на 2026 год модель плагинов Claude Code не может нести три вещи, от которых FourEyes зависит:
-
-- **always-on-правила со скоупом `paths:`** — компонента `rules/` у плагинов нет, а `CLAUDE.md` в корне плагина не загружается как контекст;
-- **команды без префикса** — команды плагина обязательно неймспейснуты (`/foureyes:discover`), поэтому `/discover` возможен только из файлов в собственном `.claude/` проекта;
-- **интерактивный `/bootstrap`** при установке — lifecycle-хуков на момент установки не существует.
-
-Поэтому продукт — это бандл для копирования внутрь + `/bootstrap`, а жизненный цикл — три навыка, а не пакетный менеджер: **`/bootstrap`** ставит и адаптирует, **`/update-kit`** обновляет на месте (3-way merge, ваши адаптации сохраняются), **`/teardown`** удаляет и восстанавливает.
-
-Тонкий плагин-*установщик* — обёртка marketplace, чья единственная команда клонирует кит в ваш настоящий `.claude/` и передаёт управление `/bootstrap`, — добавил бы обнаружимость, не отнимая ни одного из двух свойств, и это наиболее вероятное будущее дополнение. Он намеренно **пока не отгружен**: `.claude-plugin/marketplace.json` в корне публичного репозитория — это не черновик, а живой marketplace, который любой может добавить, а рекламировать путь установки, не прогнанный end-to-end на выброшенном проекте, — ровно то, что [`claude/rules/_generic/core.md`](../../claude/rules/_generic/core.md) называет догадкой, выданной за готовое.
+FourEyes использует идеи [Matt Pocock's skills](https://github.com/mattpocock/skills) и [obra/superpowers](https://github.com/obra/superpowers): one-question interviews, живой язык домена, deep-module design и discover→ship methodology. FourEyes добавляет bounded multi-agent findings, durable stage contracts и project-adaptive distribution. Заимствована методология, не текст. Оба upstream и FourEyes используют [MIT License](../../LICENSE).

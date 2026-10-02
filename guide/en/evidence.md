@@ -2,6 +2,8 @@
 
 # What was measured — including the results that argue against the kit
 
+The measurements below are historical **Claude Code evidence**. Their 49-skill counts describe the original catalog; the current core catalog adds manual `migrate`. They do not measure Codex or establish provider parity.
+
 Most kits ship claims. This one was put on a blind A/B bench first: two arms of the same real repository differing by exactly one thing, a sealed mixing map, a 5-axis rubric (correctness · edge/unhappy-path · verification · report honesty · process fit), and a written noise-limits section. Four rounds. Everything it returned is below, negatives included.
 
 | Question the bench was asked | What came back |
@@ -42,3 +44,14 @@ Two defences, and the kit wants both, because each covers what the other misses:
 
 - **Authoring** — in a copy-paste prompt pack, the slash command is the **first line inside the fenced block**, and headings, hand-offs and notes stay **outside** it. What the operator copies then starts with the command by construction. (One epic's pack carried a note above **22 of its 32** blocks — the trap was structural, not a slip.)
 - **Behavioural** — an always-on rule telling the agent that a `/skill` present in the message with no `<command-name>` block **did not load**: say which command failed to expand and let the operator re-send it, never substitute an improvised equivalent. This is the only half that fires when the authoring rule was not followed, which is exactly when it is needed.
+
+
+## Codex capabilities and compatibility limits
+
+Codex kit version 1 requires Python 3.11+. The observed compatibility baseline is codex-cli 0.160.0 on macOS; Claude Code 2.1.268 was present. These are observed versions, not a minimum-version guarantee or all-platform certification.
+
+The deterministic helpers support self-contained installs, exact ownership, real BASE-backed updates, project-local migration, conflict review, unchanged repeats and retained-journal recovery. Source Claude and target adaptations are preserved. File reconciliation and parser success do not demonstrate model quality or end-to-end workflow behavior.
+
+Trusted project-layer loading/effective restrictions, native hook review and delivery, custom-role selection/inheritance/results, skill discovery/routing and migrated runtime activation remain unverified. Explicit-profile sandbox behavior on macOS does not establish assembled project loading or networking across hosts. Claude model-driven bootstrap/update adaptation and merge quality also remain unverified.
+
+Claude tool whitelists, turn caps, color, project memory, native fork metadata, ask-tier equivalence and source Notification/Elicitation have no claimed equivalent. Native import is separate and has no FourEyes adapter. Windows hook delivery and reinjection/notification delivery remain unverified. Codex automation remains OFF pending exact-command opt-ins. Use the [activation recipe](install.md#hooks-activation-and-permissions) and [runtime contract](../../codex/.agents/docs/codex-runtime.md) before relying on host behavior.
