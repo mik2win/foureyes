@@ -7,11 +7,11 @@ rests on a model noticing that two rows claim the same file. Never edits anythin
 Board format: `skills/prepare/reference/parallel-wave-execution.md` § RUN-ORDER.
 Stdlib only — no install step, and it runs identically on a laptop and in a hook.
 
-  python3 tools/lint-board.py status [--epic NAME] [--oneline]
+  python3 tools/lint-board.py status [--epic NAME] [--oneline] [--provider auto|claude|codex] [--project /absolute/root]
   python3 tools/lint-board.py lint   [--epic NAME] [--quiet] [--strict]
   python3 tools/lint-board.py hook   < hook.json
 
-Locations come from `.claude/PROJECT.md` (Plans / backlog), and `--dir` overrides.
+Locations come from the selected `.agents/PROJECT.md` or `.claude/PROJECT.md` (Plans / backlog), and `--dir` overrides.
 """
 
 from __future__ import annotations
@@ -493,10 +493,11 @@ class EpicLinter:
 class Context:
     """Where the repo, the backlog and the plans live. Discovered once, printed on request."""
 
-    def __init__(self, backlog_override: str | None = None):
-        self.root = self._git_root()
+    def __init__(self, backlog_override: str | None = None, provider: str = "auto", project_root: str | None = None):
+        self.provider = provider
+        self.root = Path(project_root).resolve() if project_root else self._git_root()
         project = self._project_file()
-        self.plans_dir = self._from_project(project, r"Plans location") or ".claude/plans/"
+        self.plans_dir = self._from_project(project, r"Plans location") or (".agents/plans/" if provider == "codex" or (provider == "auto" and (self.root / ".agents").is_dir()) else ".claude/plans/")
         backlog = backlog_override or os.environ.get("LINT_BOARD_DIR") \
             or self._from_project(project, r"Backlog\s*/\s*decomposition location") or "_backlog/"
         self.backlog = (self.root / backlog).resolve() if not os.path.isabs(backlog) else Path(backlog).resolve()
@@ -512,8 +513,9 @@ class Context:
         return Path.cwd()
 
     def _project_file(self) -> str:
-        for candidate in (self.root / ".claude" / "PROJECT.md", self.root / "PROJECT.md"):
-            if candidate.exists():
+        prefixes = [".agents", ".claude"] if self.provider == "auto" else [".agents" if self.provider == "codex" else ".claude"]
+        for candidate in [self.root / prefix / "PROJECT.md" for prefix in prefixes] + [self.root / "PROJECT.md"]:
+            if candidate.is_file() and candidate.stat().st_nlink == 1 and not any(p.is_symlink() for p in (candidate, *candidate.parents) if p != self.root):
                 return candidate.read_text(encoding="utf-8", errors="ignore")
         return ""
 
@@ -662,6 +664,22 @@ def main(argv: list[str]) -> int:
 
     oneline, quiet, strict = flag("--oneline"), flag("--quiet"), flag("--strict")
     only = directory = None
+    provider, project_root = "auto", None
+    for option in ("--provider", "--project"):
+        if option in args:
+            i = args.index(option)
+            if i + 1 >= len(args):
+                print(f"lint-board: missing {option} value", file=sys.stderr)
+                return 2
+            value = args[i + 1]
+            del args[i:i + 2]
+            if option == "--provider":
+                provider = value
+            else:
+                project_root = value
+    if provider not in {"auto", "codex", "claude"}:
+        print("lint-board: unknown provider", file=sys.stderr)
+        return 2
     for name, setter in (("--epic", "epic"), ("--dir", "dir")):
         if name in args:
             i = args.index(name)
@@ -672,7 +690,11 @@ def main(argv: list[str]) -> int:
             else:
                 directory = value
 
-    ctx = Context(directory)
+    if project_root and (not Path(project_root).is_absolute() or not Path(project_root).is_dir()
+                         or any(p.is_symlink() for p in (Path(project_root), *Path(project_root).parents))):
+        print("lint-board: --project requires an existing absolute non-symlink root", file=sys.stderr)
+        return 2
+    ctx = Context(directory, provider, project_root)
 
     if command == "status":
         found = epics(ctx, only)

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project-local Codex kit ownership manifest",
+  "type": "object",
+  "required": ["schema_version", "provider", "kit_version", "kit_digest", "transform_version", "files", "excluded", "packs", "options", "activation"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 2},
+    "provider": {"const": "codex"},
+    "kit_version": {"type": "string"},
+    "kit_digest": {"$ref": "#/$defs/hash"},
+    "transform_version": {"type": "string"},
+    "activation": {"type": "string"},
+    "options": {"type": "object"},
+    "packs": {"type": "object"},
+    "excluded": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/entry"}}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "blob": {"type": "string", "pattern": "^\\.agents/\\.kit-base/[a-f0-9]{64}$"},
+    "entry": {
+      "type": "object",
+      "required": ["ownership", "provider", "kit_version", "source_provider", "source_path", "source_name", "pack", "transform_version", "source_hash", "source_blob", "base_hash", "base_blob", "base_mode", "installed_hash", "installed_mode", "original_blob", "original_hash", "original_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "ownership": {"enum": ["kit-owned", "project-owned", "mixed", "intentionally-excluded"]},
+        "provider": {"const": "codex"},
+        "kit_version": {"type": "string"},
+        "source_provider": {"enum": ["codex", "claude"]},
+        "source_path": {"type": "string"},
+        "source_name": {"type": "string"},
+        "pack": {"type": ["string", "null"]},
+        "transform_version": {"type": "string"},
+        "source_hash": {"$ref": "#/$defs/hash"},
+        "source_blob": {"$ref": "#/$defs/blob"},
+        "base_hash": {"$ref": "#/$defs/hash"},
+        "base_blob": {"$ref": "#/$defs/blob"},
+        "base_mode": {"type": "integer"},
+        "installed_hash": {"$ref": "#/$defs/hash"},
+        "installed_mode": {"type": "integer"},
+        "original_hash": {"type": ["string", "null"]},
+        "original_blob": {"type": ["string", "null"]},
+        "original_mode": {"type": ["integer", "null"]},
+        "mixed_kind": {"enum": ["markdown", "toml", "json"]},
+        "managed_sections": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

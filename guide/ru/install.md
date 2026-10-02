@@ -69,3 +69,15 @@ rm -rf /tmp/foureyes
 - **Удалить полностью** — восстановить проект в состояние до кита из бэкапа `.claude.bak/` / `CLAUDE.md.bak` (или, под git, `git checkout -- .claude CLAUDE.md && git clean -fd .claude`).
 
 Bootstrap обратим и сам по себе: он бэкапит перед записью и в конце спрашивает **оставить или откатить**, поэтому отклонённый прогон не оставляет следов.
+
+## Установка и lifecycle Codex
+
+Используйте явный release `codex/` и Python 3.11+; не копируйте его поверх существующих `.agents/` или `.codex/`. `$bootstrap` согласует факты проекта, packs и scopes, `$update-kit` обновляет kit или повторно адаптирует ту же версию, `$teardown` показывает preview cleanup/removal либо rollback одной transaction. [Lifecycle contract](../../codex/.agents/docs/kit-lifecycle.md) задаёт reviewed JSON options и plans, ownership, настоящие BASE bytes и recovery.
+
+```sh
+python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json
+# После review конкретного плана в рамках разрешённой установки:
+python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json --apply
+```
+
+Установленные helpers находятся в `.agents/tools/`; update требует явный новый release, а lint, hooks, cleanup, teardown и journal recovery не зависят от source checkout. `lint-refs.py --provider codex --project /project` проверяет Codex-only instructions; auto проверяет обоих providers. Manifest v2 сохраняет pristine source/transformed BASE content и точное ownership. Existing profiles, scopes, текст вне managed blocks и user settings сохраняются; collisions и неоднозначные merges блокируют apply. Commit всегда составляет только текст и command; PR/MR skills устанавливаются условно по согласованному Git host, push/publication выполняет оператор. Native discovery, effective permissions и hook activation требуют отдельного runtime review; установка не меняет trust storage.

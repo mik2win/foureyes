@@ -65,3 +65,15 @@ Run **`/teardown`** and pick a scope:
 - **Uninstall** — restore the project to its pre-kit state from the `.claude.bak/` / `CLAUDE.md.bak` backup (or, under git, `git checkout -- .claude CLAUDE.md && git clean -fd .claude`).
 
 Bootstrap is reversible on its own too: it backs up before writing and asks **keep or roll back** at the end, so a rejected run leaves no trace.
+
+## Codex installation and lifecycle
+
+Use the explicit `codex/` release with Python 3.11+; do not copy it over existing `.agents/` or `.codex/`. `$bootstrap` reconciles project facts, packs and scopes, `$update-kit` handles newer and same-version re-adaptation, and `$teardown` previews cleanup/removal or one transaction's rollback. The [lifecycle contract](../../codex/.agents/docs/kit-lifecycle.md) defines reviewed JSON options and plans, ownership, real BASE bytes and recovery.
+
+```sh
+python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json
+# After reviewing the concrete plan inside the authorized installation task:
+python3.11 /release/codex/.agents/tools/kit-lifecycle.py bootstrap --project /project --kit-source /release/codex --options /review/options.json --plan /review/install.json --apply
+```
+
+Installed helpers live under `.agents/tools/`; updates require an explicit new release, while lint, hooks, cleanup, teardown and journal recovery need no source checkout. `lint-refs.py --provider codex --project /project` checks Codex-only instructions; auto checks both providers. Manifest v2 retains pristine source/transformed BASE content and exact ownership. Existing profiles, scopes, outside managed text and user settings survive; collisions and ambiguous merges block apply. Commit is always a manual text/command draft; PR/MR skills install conditionally for the reviewed Git host and leave push/publication to the operator. Native discovery, effective permissions and hook activation require separate runtime review; installation changes no trust storage.
