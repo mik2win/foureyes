@@ -1,0 +1,5 @@
+interface:
+  display_name: "Spike"
+  short_description: "Validate one risky hypothesis in throwaway code"
+policy:
+  allow_implicit_invocation: false

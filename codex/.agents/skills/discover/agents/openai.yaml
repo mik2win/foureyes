@@ -1,0 +1,5 @@
+interface:
+  display_name: "Discover"
+  short_description: "Research prior art and reuse before specification"
+policy:
+  allow_implicit_invocation: false

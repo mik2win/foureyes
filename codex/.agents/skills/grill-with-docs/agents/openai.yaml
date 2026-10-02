@@ -1,0 +1,5 @@
+interface:
+  display_name: "Grill With Docs"
+  short_description: "Align on a design and capture language and decisions"
+policy:
+  allow_implicit_invocation: false

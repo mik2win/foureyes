@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prototype"
+  short_description: "Compare throwaway logic or UI design options"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Grill"
+  short_description: "Stress-test a design one question at a time"
+policy:
+  allow_implicit_invocation: true

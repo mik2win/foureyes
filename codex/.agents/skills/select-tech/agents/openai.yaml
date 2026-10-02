@@ -1,0 +1,5 @@
+interface:
+  display_name: "Select Tech"
+  short_description: "Compare technologies and recommend an integration seam"
+policy:
+  allow_implicit_invocation: false

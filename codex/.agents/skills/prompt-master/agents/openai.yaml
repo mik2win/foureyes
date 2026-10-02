@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prompt Master"
+  short_description: "Compile artifact-driven phase or program prompt packs"
+policy:
+  allow_implicit_invocation: false

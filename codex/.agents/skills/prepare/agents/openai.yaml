@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prepare"
+  short_description: "Analyze readiness and plan verifiable changes"
+policy:
+  allow_implicit_invocation: false

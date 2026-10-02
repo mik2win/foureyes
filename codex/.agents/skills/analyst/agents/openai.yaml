@@ -1,0 +1,5 @@
+interface:
+  display_name: "Analyst"
+  short_description: "Interview and write traceable requirements"
+policy:
+  allow_implicit_invocation: false
