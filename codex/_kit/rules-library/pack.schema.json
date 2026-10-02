@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex stack pack",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "provider": {
+      "const": "codex"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "detect": {
+      "$ref": "#/$defs/group"
+    },
+    "depends_on": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      }
+    },
+    "installs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+\\.md$"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+\\.md$"
+              },
+              "when": {
+                "type": "string",
+                "minLength": 1
+              },
+              "probe": {
+                "$ref": "#/$defs/probe"
+              },
+              "on_absent": {
+                "enum": [
+                  "skip",
+                  "ask"
+                ]
+              }
+            },
+            "required": [
+              "rule",
+              "when",
+              "probe",
+              "on_absent"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "entry_index": {
+      "const": "AGENTS.md"
+    },
+    "also_install": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "AGENTS.md",
+          "agents/skills/"
+        ]
+      }
+    },
+    "skills": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        "required": [
+          "source_name",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "templates": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+\\.md$"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "rule_file": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+\\.md$"
+          },
+          "expects": {
+            "type": "string",
+            "minLength": 1
+          },
+          "probe": {
+            "$ref": "#/$defs/probe"
+          },
+          "on_divergence": {
+            "enum": [
+              "ask",
+              "adopt",
+              "relax",
+              "skip"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "rule",
+              "pack"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "rule_file",
+          "expects",
+          "probe",
+          "on_divergence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "provider",
+    "name",
+    "description",
+    "detect",
+    "depends_on",
+    "installs",
+    "entry_index",
+    "also_install",
+    "assumptions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "signal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+            },
+            "contains": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "glob": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+            },
+            "contains": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "glob"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "path_exists": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+            }
+          },
+          "required": [
+            "path_exists"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "any_of": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/signal"
+          }
+        }
+      },
+      "required": [
+        "any_of"
+      ],
+      "additionalProperties": false
+    },
+    "probe": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/signal"
+        },
+        {
+          "$ref": "#/$defs/group"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "inspect": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "inspect"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

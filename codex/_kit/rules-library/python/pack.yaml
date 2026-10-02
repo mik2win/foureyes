@@ -1,0 +1,120 @@
+name: python
+description: Python language, design, async/concurrency, data, and testing conventions.
+detect:
+  any_of:
+  - file: pyproject.toml
+  - file: setup.py
+  - file: requirements.txt
+  - glob: '**/*.py'
+depends_on: []
+installs:
+- python-style.md
+- python-design.md
+- python-testing.md
+- rule: python-async-concurrency.md
+  when: project uses asyncio
+  probe:
+    any_of:
+    - glob: '**/*.py'
+      contains: async def
+    - glob: '**/*.py'
+      contains: import asyncio
+    - glob: '**/*.py'
+      contains: from asyncio
+  on_absent: skip
+- rule: python-data.md
+  when: project uses pandas/numpy
+  probe:
+    any_of:
+    - file: pyproject.toml
+      contains: pandas
+    - file: pyproject.toml
+      contains: numpy
+    - file: setup.py
+      contains: pandas
+    - file: setup.py
+      contains: numpy
+    - glob: requirements*.txt
+      contains: pandas
+    - glob: requirements*.txt
+      contains: numpy
+  on_absent: skip
+- rule: python-observability.md
+  when: project does logging or runs as a service/app (not a throwaway script)
+  probe:
+    any_of:
+    - glob: '**/*.py'
+      contains: import logging
+    - glob: '**/*.py'
+      contains: getLogger
+    - glob: '**/*.py'
+      contains: structlog
+    - glob: '**/*.py'
+      contains: loguru
+    - file: pyproject.toml
+      contains: structlog
+    - file: pyproject.toml
+      contains: loguru
+    - file: pyproject.toml
+      contains: fastapi
+    - file: pyproject.toml
+      contains: flask
+    - file: pyproject.toml
+      contains: django
+    - file: pyproject.toml
+      contains: uvicorn
+    - file: pyproject.toml
+      contains: gunicorn
+    - file: pyproject.toml
+      contains: celery
+    - file: setup.py
+      contains: structlog
+    - file: setup.py
+      contains: loguru
+    - file: setup.py
+      contains: fastapi
+    - file: setup.py
+      contains: flask
+    - file: setup.py
+      contains: django
+    - file: setup.py
+      contains: uvicorn
+    - file: setup.py
+      contains: gunicorn
+    - file: setup.py
+      contains: celery
+    - glob: requirements*.txt
+      contains: structlog
+    - glob: requirements*.txt
+      contains: loguru
+    - glob: requirements*.txt
+      contains: fastapi
+    - glob: requirements*.txt
+      contains: flask
+    - glob: requirements*.txt
+      contains: django
+    - glob: requirements*.txt
+      contains: uvicorn
+    - glob: requirements*.txt
+      contains: gunicorn
+    - glob: requirements*.txt
+      contains: celery
+  on_absent: skip
+also_install:
+- AGENTS.md
+assumptions:
+- id: layering
+  rule_file: python-design.md
+  expects: Pure-core/domain separated from I/O edges; no I/O in the domain layer.
+  probe:
+    inspect: 'Inspect package layout: is there a core/domain layer distinct from I/O modules (cli/http/db)?'
+  on_divergence: ask
+- id: dataclasses-types
+  rule_file: python-style.md
+  expects: Type hints on public functions; dataclasses for data containers.
+  probe:
+    inspect: Sample a few modules for type annotations and @dataclass usage.
+  on_divergence: ask
+schema_version: 1
+provider: codex
+entry_index: AGENTS.md
