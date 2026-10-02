@@ -31,6 +31,8 @@ Each resolution addresses SHA-256 of the action's canonical JSON (sorted keys, i
 
 Missing helpers, symlinks and duplicate destinations must be corrected before preview; reviews cannot bypass them. All unresolved actions block the whole apply. Settings allow/ask wildcards never become broad permissions. Existing target config, hook registrations, command policy and unrelated skills survive. Fresh policy/hook definitions require addressed review and still require user trust/activation separately; no trust store is written. Format/test/board automation stays OFF unless separately enabled for exact project commands.
 
+Project-local `.claude/commands/` definitions are inventoried and preserved for manual policy review; their shell behavior is never executed or mechanically converted. A present, non-excluded `pr.md` or `mr.md` selects the corresponding native operator-only command skill bundle, while `commit` is always included. Local command adaptations remain visible in the report and do not become native permissions. Existing target command skills retain the usual collision and BASE checks.
+
 ## Repeated runs and ownership
 
 The manifest records exact native provider/version/transformation lineage plus original Claude provenance, actual source and transformed BASE blobs under `.agents/.kit-base/`, ownership, exclusions and original preimages. Source adaptations use actual paired Claude BASE and conservative mapping; unfamiliar versions or behavior remain manual. Hash-only or corrupt/missing divergent BASE is a conflict. Reviewed preservation/conversion is reusable only while source and generation fingerprints match; changed inputs require fresh decisions.

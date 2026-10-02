@@ -13,7 +13,7 @@ from .safety import (LifecycleError, canonical, checked, digest, installed_path,
                      load_blob, mode, read, relative, safe_name, snapshot)
 
 TRANSFORM = "claude-codex-plan-v1"
-SOURCE_DIRS = ("skills", "rules", "agents", "hooks", "docs", "schemas", "output-styles")
+SOURCE_DIRS = ("skills", "rules", "agents", "hooks", "docs", "schemas", "output-styles", "commands")
 TARGET_DIRS = (".agents/skills", ".agents/rules", ".agents/docs", ".agents/schemas", ".agents/tools",
                ".codex/agents", ".codex/hooks", ".codex/rules")
 REQUIRED = (".agents/tools/kit-lifecycle.py", ".agents/tools/lint-refs.py",
@@ -253,6 +253,13 @@ def inventory_plan(root, source, material=None):
         if src == "CLAUDE.md":
             add(src, None, decision="manual", ownership="mixed", reason="root-source-policy-review")
             continue
+        if rel.startswith("commands/"):
+            # Preserve project command behavior separately from native operator wrappers.
+            excluded = rel in manifest.get("excluded", [])
+            add(src, None, decision="preserve" if excluded else "manual",
+                ownership="intentionally-excluded" if excluded else "project-owned",
+                reason="source-exclusion" if excluded else "source-command-policy-review")
+            continue
         if rel == "PROJECT.md":
             behavior = any(token in data for token in (b".claude/hooks/", b".claude/agents/", b"$CLAUDE", b"$ARGUMENTS", b"~/.claude"))
             add(src, ".agents/PROJECT.md", path_transform(data), "project-owned", decision="manual" if behavior else None,
@@ -333,7 +340,9 @@ def inventory_plan(root, source, material=None):
         elif rel.startswith("_kit/templates/commands/"):
             parts = rel.split("/")
             name = parts[3]
-            if name == "commit" or any(p.startswith(f".claude/skills/{name}/") for p in source_paths):
+            command = f".claude/commands/{name}.md"
+            has_command = command in source_paths and f"commands/{name}.md" not in manifest.get("excluded", [])
+            if name == "commit" or has_command or any(p.startswith(f".claude/skills/{name}/") for p in source_paths):
                 target = ".agents/skills/" + "/".join(parts[3:])
                 if target not in mapped:
                     add(None, target, read(source, rel), release=rel, reason="verified-command-bundle")
