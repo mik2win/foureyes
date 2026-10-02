@@ -1,0 +1,47 @@
+name: rails
+description: Condensed Rails profile (combined Ruby+Rails conventions, RSpec, UI/UX, code-review) — lighter alternative to the full `ruby` pack.
+detect:
+  any_of:
+  - file: Gemfile
+    contains: rails
+  - path_exists: config/application.rb
+depends_on: []
+installs:
+- ruby-rails-conventions.md
+- rspec-testing.md
+- ui-ux.md
+- rule: observability.md
+  when: Rails app emitting request/app logs
+  probe:
+    any_of:
+    - path_exists: config/application.rb
+    - file: Gemfile
+      contains: rails
+  on_absent: skip
+also_install:
+- AGENTS.md
+- agents/skills/
+templates:
+- project-overview.md
+assumptions:
+- id: view-layer
+  rule_file: ui-ux.md
+  expects: Server-rendered views (Hotwire/Stimulus/ViewComponent); examples use Slim.
+  probe:
+    inspect: Check app/views template engine and whether Hotwire/Stimulus is used (vs an SPA/Inertia front end). Inspect only bounded permitted project source/manifests and accepted project facts; do not execute code or open secrets/connection settings. Cite evidence; unresolved evidence remains PENDING. Reconcile adopt/relax/skip through the project INDEX before activation.
+  on_divergence: ask
+notes: 'Prefer either rails (condensed) or ruby (comprehensive). Selecting both adds no dependency: retain separate names/bundles and reconcile overlapping convention rows before activation, with explicit adopt/relax/skip decisions and actual scopes in INDEX. Inertia + React normally uses ruby + react-ts; server-view ui-ux must be reconciled or skipped for an SPA. No implicit Rails-to-Ruby selection.'
+schema_version: 1
+provider: codex
+entry_index: AGENTS.md
+skills:
+- source_name: code-review
+  name: rails-code-review
+- source_name: rails-conventions-reference
+  name: rails-rails-conventions-reference
+- source_name: rspec-reference
+  name: rails-rspec-reference
+- source_name: ui-ux-reference
+  name: rails-ui-ux-reference
+- source_name: write-tests
+  name: rails-write-tests

@@ -18,6 +18,23 @@ Rules map to the pack's separate directory under .agents/rules; skills map to th
 
 Core skill names remain stable. Every pack skill uses `<pack>-<source-name>`, including postgres-pg-checklist and postgres-postgres-reference. Both directory and SKILL.md identity must match that exact name; rewrite callers explicitly. No unqualified aliases, filesystem-order winners or rule flattening. Two packs with the same source name retain separate meanings and destinations. Keep the original pack/provider/source name in provenance and preserve the source-derived implicit invocation policy in agents/openai.yaml; that policy does not authorize actions or prove native discovery.
 
+### Choosing overlapping Ruby, Rails and PostgreSQL guidance
+
+Prefer ruby for comprehensive Ruby/Rails layers or rails for the condensed server-view profile. Rails has no Ruby dependency. Selecting both is an explicit composition: reconcile conflicting or duplicate convention rows against project policy before activation, retaining separate bundles and destinations. Record the accepted adopt/relax/skip decisions and actual scopes in INDEX; unresolved conflicting rows stay pending. File copy order is never a policy decision.
+
+| Entry family | Distinct installed meanings |
+|---|---|
+| code-review | Core code-review retains its generic evidence/verifier workflow. ruby-code-review uses the comprehensive stack checklist; rails-code-review uses the condensed Rails checklist plus tooling recommendations. Select the intended rubric/workflow explicitly; no alias changes core behavior. |
+| write-tests | ruby-write-tests covers plain Ruby/spec_helper and optional Rails integration; rails-write-tests covers Rails/rails_helper, FactoryBot/Shoulda, requests, mailers and components. Both require an explicit request to write tests; neither runs a suite. |
+| rspec-reference | ruby-rspec-reference retains plain Ruby objects and WebMock patterns; rails-rspec-reference retains Rails factories, model/request/system patterns. Each caller loads its own bundle. |
+| pg-checklist | ruby-pg-checklist is the Rails/PostgreSQL checklist in the comprehensive language pack; postgres-pg-checklist is the independent datastore checklist, also applicable to non-Rails projects. Both remain read-only and distinguish missing evidence from inapplicability. |
+| project-overview.md | Separate .agents/rules/ruby/project-overview.md and .agents/rules/rails/project-overview.md templates preserve their own sections. Reconcile shared facts with the project profile, retain existing values and route filled context only; do not overwrite one with the other. |
+| rspec-testing.md | Separate Ruby and Rails rule paths retain their own test roots, helpers and data conventions. Reconcile applicable scopes before routing both; no flattened rspec-testing.md destination. |
+
+Overlaps extend beyond filenames: comprehensive Ruby permits supported GlobalID job arguments and action-scoped I18n, while the condensed Rails profile prefers primitive job arguments and model-layer I18n. Choose the actual project policy explicitly. Naming/layer, testing, backend, UI and PostgreSQL type/index conventions also need reconciliation when multiple rows address the same files. A relaxation changes the conflicting convention, as well as its scope; it cannot silently route both contradictory policies. Inertia/SPA work may skip or relax Rails server-view UI rows and use an independently selected react-ts pack.
+
+Updates follow the original provider/pack/source-name mapping. Kit-owned bundles keep separate pristine BASE and transformed hashes; local project context, adaptations and accepted INDEX decisions remain project-owned. An existing unqualified project skill or a changed namespaced destination is preserved and reported as a conflict. Pack removal or upstream renaming does not authorize deleting project adaptations or replacing another pack's variant.
+
 ## Metadata contract
 
 The adjacent [schema](pack.schema.json) defines schema version 1. A consumer validates metadata, file existence, names, bundle references and dependency closure before planning writes. Missing required files, unsupported fields/probe forms, cycles, duplicate destinations or identity mismatches are errors. Never accept arbitrary shell strings as probes.

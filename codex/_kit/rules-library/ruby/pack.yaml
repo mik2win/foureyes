@@ -1,0 +1,96 @@
+name: ruby
+description: Ruby + Rails universal rules (style, OOP, stdlib, models, queries, DB, controllers, business logic, jobs, caching, security, testing) + Inertia/multi-tenancy gap-fills.
+detect:
+  any_of:
+  - file: Gemfile
+  - glob: '**/*.rb'
+depends_on: []
+installs:
+- ruby-style.md
+- ruby-oop.md
+- llm-agent-practices.md
+- rspec-testing.md
+- rails-models.md
+- rails-activerecord-queries.md
+- rails-database.md
+- rails-controllers-routing.md
+- rails-business-logic.md
+- rails-background-jobs.md
+- rails-caching-storage.md
+- rails-security.md
+- rule: rails-inertia.md
+  when: project uses Inertia (not Hotwire)
+  probe:
+    file: Gemfile
+    contains: inertia_rails
+  on_absent: skip
+- rule: rails-multitenancy.md
+  when: project is multi-tenant
+  probe:
+    any_of:
+    - file: Gemfile
+      contains: acts_as_tenant
+    - file: Gemfile
+      contains: multitenant
+    - glob: app/models/**/*.rb
+      contains: tenant_id
+  on_absent: ask
+- rule: ruby-observability.md
+  when: Rails app or a service that logs (lograge/semantic_logger or Rails.logger usage)
+  probe:
+    any_of:
+    - path_exists: config/application.rb
+    - file: Gemfile
+      contains: rails
+    - file: Gemfile
+      contains: lograge
+    - file: Gemfile
+      contains: semantic_logger
+  on_absent: skip
+also_install:
+- AGENTS.md
+- agents/skills/
+templates:
+- project-overview.md
+assumptions:
+- id: solid-stack
+  rule_file: rails-background-jobs.md
+  expects: Rails 8 Solid stack (Solid Queue/Cache/Cable) or compatible ActiveJob backend.
+  probe:
+    inspect: Check Gemfile/config for solid_queue, solid_cache, or the job backend in use. Inspect only bounded permitted project source/manifests and accepted project facts; do not execute code or open secrets/connection settings. Cite evidence; unresolved evidence remains PENDING. Reconcile adopt/relax/skip through the project INDEX before activation.
+  on_divergence: ask
+- id: service-layer
+  rule_file: rails-business-logic.md
+  expects: Business logic in app/services (and forms/policies/queries/values), thin controllers.
+  probe:
+    inspect: Check for app/services and whether controllers stay thin. Inspect only bounded permitted project source/manifests and accepted project facts; do not execute code or open secrets/connection settings. Cite evidence; unresolved evidence remains PENDING. Reconcile adopt/relax/skip through the project INDEX before activation.
+  on_divergence: ask
+schema_version: 1
+provider: codex
+entry_index: AGENTS.md
+skills:
+- source_name: code-review
+  name: ruby-code-review
+- source_name: create-migration
+  name: ruby-create-migration
+- source_name: create-service
+  name: ruby-create-service
+- source_name: llm-agent-reference
+  name: ruby-llm-agent-reference
+- source_name: performance-audit
+  name: ruby-performance-audit
+- source_name: pg-checklist
+  name: ruby-pg-checklist
+- source_name: rails-reference
+  name: ruby-rails-reference
+- source_name: rspec-reference
+  name: ruby-rspec-reference
+- source_name: ruby-conventions-reference
+  name: ruby-ruby-conventions-reference
+- source_name: ruby-idioms
+  name: ruby-ruby-idioms
+- source_name: security-audit
+  name: ruby-security-audit
+- source_name: write-tests
+  name: ruby-write-tests
+notes: Comprehensive Ruby pack includes Rails guidance; route Rails-specific rows/workflows only for a confirmed Rails task and actual project paths. PostgreSQL workflows need confirmed PostgreSQL. Optional react-ts/postgres packs stay separate. If rails is also selected, reconcile overlapping conventions explicitly before activation; no copy-order winner.
