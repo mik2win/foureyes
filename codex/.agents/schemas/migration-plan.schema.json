@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Project-local migration preview and report",
+  "description": "Preview only. Recompute the canonical plan without fingerprint and compare SHA-256. Review-required decisions block mutation. Paths in actions are input-relative; no configuration values or proposed content are embedded.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/plan"
+    },
+    {
+      "$ref": "#/$defs/report"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "required": [
+        "hash",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "source",
+        "target",
+        "release",
+        "transform_id",
+        "ownership",
+        "decision",
+        "reason",
+        "source_before",
+        "target_before",
+        "source_base_hash",
+        "source_base_mode",
+        "target_base_hash",
+        "target_base_mode",
+        "release_hash",
+        "output_hash",
+        "output_mode",
+        "dependencies",
+        "policy"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "release": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transform_id": {
+          "const": "claude-codex-plan-v1"
+        },
+        "ownership": {
+          "enum": [
+            "kit-owned",
+            "project-owned",
+            "mixed",
+            "intentionally-excluded"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "create",
+            "preserve",
+            "merge",
+            "conflict",
+            "manual",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "source_before": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "target_before": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "source_base_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_base_mode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "target_base_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target_base_mode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "release_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_mode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "selector": {
+                  "enum": [
+                    "permissions.allow",
+                    "permissions.ask",
+                    "permissions.deny",
+                    "hooks",
+                    "unmapped"
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "mapping": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "automatic_grant": {
+                  "const": false
+                },
+                "automatic_trust": {
+                  "const": false
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "kind",
+        "project",
+        "from",
+        "to",
+        "kit_source",
+        "kit_version",
+        "kit_digest",
+        "transform_version",
+        "modes",
+        "inventory",
+        "release_inventory",
+        "source_baselines",
+        "actions",
+        "dependency_closure",
+        "mutation_available",
+        "fingerprint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "migration-plan"
+        },
+        "project": {
+          "type": "string"
+        },
+        "from": {
+          "const": "claude"
+        },
+        "to": {
+          "const": "codex"
+        },
+        "kit_source": {
+          "type": "string"
+        },
+        "kit_version": {
+          "type": "string"
+        },
+        "kit_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "transform_version": {
+          "const": "claude-codex-plan-v1"
+        },
+        "modes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "fresh",
+              "already-partial",
+              "source-kit-version-unknown",
+              "target-local-changes"
+            ]
+          }
+        },
+        "inventory": {
+          "type": "object",
+          "required": [
+            "claude",
+            "codex"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "claude": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/snapshot"
+              }
+            },
+            "codex": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/snapshot"
+              }
+            }
+          }
+        },
+        "release_inventory": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/snapshot"
+          }
+        },
+        "source_baselines": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/snapshot"
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "dependency_closure": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "mutation_available": {
+          "const": false
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "kind",
+        "status",
+        "exit_code",
+        "migration_complete",
+        "activation",
+        "plan"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "migration-report"
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "review-required"
+          ]
+        },
+        "exit_code": {
+          "enum": [
+            0,
+            3
+          ]
+        },
+        "migration_complete": {
+          "const": false
+        },
+        "activation": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/$defs/plan"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "kind",
+        "exit_code",
+        "migration_complete",
+        "error"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "migration-error"
+        },
+        "exit_code": {
+          "enum": [
+            2,
+            3,
+            4
+          ]
+        },
+        "migration_complete": {
+          "const": false
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
