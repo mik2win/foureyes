@@ -14,11 +14,40 @@
     "options": {"type": "object"},
     "packs": {"type": "object"},
     "excluded": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "migration": {"$ref": "#/$defs/migrationState"},
     "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/entry"}}
   },
   "$defs": {
     "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "blob": {"type": "string", "pattern": "^\\.agents/\\.kit-base/[a-f0-9]{64}$"},
+    "migrationState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "transform_version", "reviews", "preserved"],
+      "properties": {
+        "from": {"const": "claude"},
+        "transform_version": {"const": "claude-codex-plan-v1"},
+        "reviews": {"type": "object", "propertyNames": {"pattern": "^[a-f0-9]{64}$"}, "additionalProperties": {"enum": ["keep-target", "accept-proposed", "manual-conversion"]}},
+        "preserved": {"type": "object", "propertyNames": {"pattern": "^[a-f0-9]{64}$"}, "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["target", "source", "status", "reason"], "properties": {"target": {"type": ["string", "null"]}, "source": {"type": ["string", "null"]}, "status": {"const": "manual-preserved"}, "reason": {"type": "string"}}}}
+      }
+    },
+    "migrationLineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_provider", "source_path", "source_hash", "source_blob", "source_base_hash", "source_base_blob", "codex_path", "codex_hash", "codex_blob", "transform_version"],
+      "properties": {
+        "source_provider": {"const": "claude"},
+        "source_path": {"type": "string"},
+        "source_hash": {"$ref": "#/$defs/hash"},
+        "source_blob": {"$ref": "#/$defs/blob"},
+        "source_base_hash": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "source_base_blob": {"anyOf": [{"$ref": "#/$defs/blob"}, {"type": "null"}]},
+        "codex_path": {"type": ["string", "null"]},
+        "codex_hash": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "codex_blob": {"anyOf": [{"$ref": "#/$defs/blob"}, {"type": "null"}]},
+        "transform_version": {"const": "claude-codex-plan-v1"}
+      }
+    },
     "entry": {
       "type": "object",
       "required": ["ownership", "provider", "kit_version", "source_provider", "source_path", "source_name", "pack", "transform_version", "source_hash", "source_blob", "base_hash", "base_blob", "base_mode", "installed_hash", "installed_mode", "original_blob", "original_hash", "original_mode"],
@@ -42,6 +71,7 @@
         "original_hash": {"type": ["string", "null"]},
         "original_blob": {"type": ["string", "null"]},
         "original_mode": {"type": ["integer", "null"]},
+        "migration": {"$ref": "#/$defs/migrationLineage"},
         "mixed_kind": {"enum": ["markdown", "toml", "json"]},
         "managed_sections": {"type": "array", "items": {"type": "string"}}
       }

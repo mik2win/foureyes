@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Project-local migration preview and report",
-  "description": "Preview only. Recompute the canonical plan without fingerprint and compare SHA-256. Review-required decisions block mutation. Paths in actions are input-relative; no configuration values or proposed content are embedded.",
+  "title": "Project-local migration plan, review and recovery",
+  "description": "Canonical preview fingerprints bind explicit apply. Unresolved actions require addressed review. Recovery uses retained per-file journals; activation remains unverified.",
   "oneOf": [
     {
       "$ref": "#/$defs/plan"
@@ -11,6 +11,9 @@
     },
     {
       "$ref": "#/$defs/error"
+    },
+    {
+      "$ref": "#/$defs/result"
     }
   ],
   "$defs": {
@@ -245,7 +248,8 @@
         "actions",
         "dependency_closure",
         "mutation_available",
-        "fingerprint"
+        "fingerprint",
+        "state_inventory"
       ],
       "additionalProperties": false,
       "properties": {
@@ -337,11 +341,17 @@
           }
         },
         "mutation_available": {
-          "const": false
+          "const": true
         },
         "fingerprint": {
           "type": "string",
           "pattern": "^[a-f0-9]{64}$"
+        },
+        "state_inventory": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/snapshot"
+          }
         }
       }
     },
@@ -416,6 +426,80 @@
         },
         "error": {
           "type": "string"
+        },
+        "transaction": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "recovery_boundary": {
+          "type": "string"
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "kind",
+        "status",
+        "exit_code",
+        "migration_complete",
+        "activation",
+        "transaction",
+        "changed",
+        "manual",
+        "recovery_boundary",
+        "paths"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "migration-result"
+        },
+        "status": {
+          "enum": [
+            "applied",
+            "unchanged",
+            "rolled-back"
+          ]
+        },
+        "exit_code": {
+          "const": 0
+        },
+        "migration_complete": {
+          "const": false
+        },
+        "activation": {
+          "type": "string"
+        },
+        "transaction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "manual": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "recovery_boundary": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

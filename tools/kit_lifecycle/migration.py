@@ -7,7 +7,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from .engine import MARKERS, load_manifest, managed, merged, source_files, splice
+from .engine import MARKERS, load_manifest, managed, merged, preserve_scope, source_files, splice
 from .packs import load_packs
 from .safety import (LifecycleError, canonical, checked, digest, installed_path,
                      load_blob, mode, read, relative, safe_name, snapshot)
@@ -18,6 +18,7 @@ TARGET_DIRS = (".agents/skills", ".agents/rules", ".agents/docs", ".agents/schem
                ".codex/agents", ".codex/hooks", ".codex/rules")
 REQUIRED = (".agents/tools/kit-lifecycle.py", ".agents/tools/lint-refs.py",
             ".agents/tools/migrate-kit.py", ".agents/tools/kit_lifecycle/migration.py",
+            ".agents/tools/kit_lifecycle/migration_apply.py",
             ".agents/tools/kit_lifecycle/__init__.py", ".agents/tools/kit_lifecycle/engine.py",
             ".agents/tools/kit_lifecycle/safety.py", ".agents/tools/kit_lifecycle/packs.py",
             ".codex/hooks/common.py", ".codex/hooks/policy.py", ".codex/hooks/dispatch.py",
@@ -25,7 +26,7 @@ REQUIRED = (".agents/tools/kit-lifecycle.py", ".agents/tools/lint-refs.py",
             ".agents/docs/agent-dispatch.md", ".agents/schemas/finding.schema.json")
 
 
-def output_path(path, project, release, payload):
+def output_path(path, project, release, payload, existing=False):
     if not path.is_absolute() or ".." in path.parts:
         raise LifecycleError("output must be absolute without traversal")
     for part in path.parts[1:]:
@@ -34,8 +35,8 @@ def output_path(path, project, release, payload):
         raise LifecycleError("symlinked output")
     if any(path == root or path.is_relative_to(root) for root in (project, release, payload, payload.parent / "claude")):
         raise LifecycleError("output inside input tree")
-    if not path.parent.is_dir() or path.exists():
-        raise LifecycleError("output requires existing parent and unused filename")
+    if not path.parent.is_dir() or (not existing and path.exists()) or (existing and not path.is_file()):
+        raise LifecycleError("external input/output requires existing parent and appropriate filename")
     return path
 
 
@@ -84,7 +85,14 @@ def path_transform(data):
     return data.replace(b".claude/", b".agents/").replace(b"CLAUDE.md", b"AGENTS.md")
 
 
-def inventory_plan(root, source):
+def review_key(action, kit_digest):
+    """Retain addressed reviews only while their source and generation inputs match."""
+    fields = ("source", "target", "release", "transform_id", "source_before",
+              "source_base_hash", "source_base_mode", "release_hash", "dependencies", "policy")
+    return digest(canonical({"kit_digest": kit_digest, **{k: action[k] for k in fields}}))
+
+
+def inventory_plan(root, source, material=None):
     source_paths, source_links = collect(root, tuple(".claude/" + d for d in SOURCE_DIRS),
         (".claude/PROJECT.md", ".claude/.kit-manifest.json", ".claude/settings.json", ".claude/settings.local.json", "CLAUDE.md"))
     target_paths, target_links = collect(root, TARGET_DIRS,
@@ -96,6 +104,15 @@ def inventory_plan(root, source):
     if not version:
         raise LifecycleError("missing release version")
     previous = load_manifest(root)
+    state_snapshots = {}
+    for old in previous.get("files", {}).values():
+        lineage = old.get("migration", {})
+        for entry in (old, lineage):
+            for field, rel in entry.items():
+                if field.endswith("_blob") and rel is not None:
+                    if not isinstance(rel, str) or not re.fullmatch(r"\.agents/\.kit-base/[a-f0-9]{64}", rel):
+                        raise LifecycleError("invalid state blob path")
+                    state_snapshots[rel] = snapshot(root, rel)
     raw_manifest = read(root, ".claude/.kit-manifest.json")
     manifest = json.loads(raw_manifest) if raw_manifest else {}
     if not isinstance(manifest, dict) or not isinstance(manifest.get("files", {}), dict):
@@ -128,7 +145,7 @@ def inventory_plan(root, source):
             else:
                 continue
             pack_mappings.setdefault(key, []).append((rel, target, origin, name))
-    actions, proposed = [], {}
+    actions, proposed, contents = [], {}, []
     source_known = bool(isinstance(manifest.get("kit_version"), str) and manifest.get("kit_version") and manifest.get("files") and baseline)
     verified_count = 0
 
@@ -144,12 +161,17 @@ def inventory_plan(root, source):
         target_base = load_blob(root, old) if old else None
         if target in previous.get("excluded", []) or old.get("ownership") == "intentionally-excluded":
             decision, ownership, reason = "preserve", "intentionally-excluded", "target-exclusion"
+        upstream = incoming
         if decision is None:
-            if mine is None:
+            if old.get("transform_version") not in {None, "codex-install-v1", TRANSFORM}:
+                decision, reason = "conflict", "unknown-target-transform"
+            elif mine is None and old:
+                decision, reason = "conflict", "owned-target-deleted"
+            elif mine is None:
                 decision = "create"
             elif mine == incoming:
                 decision, reason = "preserve", "already-equal"
-            elif ownership == "project-owned":
+            elif ownership == "project-owned" and old.get("transform_version") != TRANSFORM:
                 decision, reason = "conflict", "existing-project-facts-differ"
             elif target in previous.get("files", {}):
                 old_base = target_base
@@ -158,7 +180,13 @@ def inventory_plan(root, source):
                 elif old_base is None:
                     decision, reason = "conflict", "missing-or-corrupt-target-base"
                 else:
-                    result = merged(old_base, mine, incoming)
+                    if ownership == "mixed" and target in {"AGENTS.md", ".agents/rules/INDEX.md"}:
+                        local, new = managed(mine, "markdown"), managed(incoming, "markdown")
+                        result = merged(old_base, local, new) if local is not None and new is not None else None
+                        result = splice(mine, result, "markdown") if result is not None else None
+                    else:
+                        result = (preserve_scope(old_base, mine, incoming) if "/rules/" in target and target.endswith(".md")
+                                  else merged(old_base, mine, incoming))
                     if result is None:
                         decision, reason = "conflict", "overlapping-target-changes"
                     else:
@@ -186,6 +214,7 @@ def inventory_plan(root, source):
                  "output_mode": mode(root, target) if mine is not None else (mode(source, release) if release else (mode(root, src) if src else None)),
                  "dependencies": sorted(set(dependencies)), "policy": policy}
         actions.append(entry)
+        contents.append((entry, incoming, upstream, base))
         return entry
 
     for rel in sorted(set(source_links + target_links)):
@@ -327,11 +356,39 @@ def inventory_plan(root, source):
             tomllib.loads(mine.decode())
         elif mine:
             json.loads(mine)
-        add(None, target, mine, "mixed", decision="preserve" if mine else "manual", reason="preserve-target-policy" if mine else "explicit-policy-review-required", release=rel, dependencies=REQUIRED if target.endswith("json") else ())
+        add(None, target, mine if mine is not None else read(source, rel), "mixed", decision="preserve" if mine else "manual", reason="preserve-target-policy" if mine else "explicit-policy-review-required", release=rel, dependencies=REQUIRED if target.endswith("json") else ())
     settings_actions(root, source_paths, add)
     for rel in target_paths:
+        if rel == "AGENTS.override.md":
+            continue  # Observed for drift/shadowing; never a migration write target.
         if rel not in proposed:
             add(None, rel, read(root, rel), "project-owned", decision="preserve", reason="unrelated-existing-target")
+    # A retained review can acknowledge an exclusion, or reconcile a still-identical
+    # manual proposal through the same BASE merge as automatic mappings.
+    reviews = previous.get("migration", {}).get("reviews", {})
+    for entry, output, upstream, base in contents:
+        receipt = reviews.get(review_key(entry, release_digest))
+        if entry["decision"] in {"manual", "unsupported", "conflict"} and receipt:
+            target = entry["target"]
+            if receipt == "keep-target":
+                entry["decision"], entry["reason"] = "preserve", "reviewed-preservation"
+                output = read(root, target) if target else None
+            elif receipt == "accept-proposed" and entry["decision"] == "manual" and output is not None:
+                old = previous.get("files", {}).get(target, {})
+                old_base = load_blob(root, old)
+                mine = read(root, target)
+                output = merged(old_base, mine, upstream) if old_base is not None and mine is not None else None
+                entry["decision"] = "conflict" if output is None else "preserve" if output == mine else "merge"
+                entry["reason"] = "reviewed-proposal-merge" if output is not None else "reviewed-proposal-base-conflict"
+            elif receipt == "manual-conversion" and target:
+                old_base = load_blob(root, previous.get("files", {}).get(target, {}))
+                mine = read(root, target)
+                if old_base is not None and mine is not None:
+                    output, upstream = mine, old_base
+                    entry["decision"], entry["reason"] = "preserve", "reviewed-manual-conversion"
+            entry["output_hash"] = None if output is None else digest(output)
+        if material is not None:
+            material[digest(canonical(entry))] = {"output": output, "upstream": upstream, "source_base": base}
     actions.sort(key=lambda a: (a["target"] or "", a["source"] or "", a["reason"], canonical(a["policy"])) )
     inventory = {"claude": {p: snapshot(root, p) for p in source_paths}, "codex": {p: snapshot(root, p) for p in target_paths}}
     modes = ["already-partial" if target_paths else "fresh"]
@@ -347,8 +404,9 @@ def inventory_plan(root, source):
               "kit_source": str(source), "kit_version": version.group(1).decode(), "kit_digest": release_digest,
               "transform_version": TRANSFORM, "modes": sorted(modes), "inventory": inventory,
               "release_inventory": release_snapshots, "source_baselines": baseline_snapshots,
+              "state_inventory": state_snapshots,
               "actions": actions, "dependency_closure": sorted(p for p in proposed if p),
-              "mutation_available": False}
+              "mutation_available": True}
     result["fingerprint"] = digest(canonical(result))
     return result
 

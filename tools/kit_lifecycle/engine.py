@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 
 from .packs import paths_block, select
-from .safety import (LifecycleError, blob, canonical, checked, decode, digest, encode, files,
+from .safety import (LifecycleError, InterruptedTransaction, blob, canonical, checked, decode, digest, encode, files,
                      installed_path, load_blob, mode, read, relative, root_path, snapshot, write)
 
 MANIFEST = ".agents/.kit-manifest.json"
@@ -261,6 +261,8 @@ def plan_install(root: Path, source: Path, operation: str, options: dict) -> dic
                 "packs": selections, "options": {key: options.get(key, previous.get("options", {}).get(key, default))
                 for key, default in (("git_host", "none"), ("board", False), ("local_artifacts", []))},
                 "activation": "UNVERIFIED; review project trust, overrides, definitions and effective permissions"}
+    if previous.get("migration"):
+        manifest["migration"] = previous["migration"]
     for target in manifest["excluded"]:
         installed_path(target)
     actions, conflicts, bases = [], [], {}
@@ -271,7 +273,7 @@ def plan_install(root: Path, source: Path, operation: str, options: dict) -> dic
         mine = read(root, target)
         old = previous.get("files", {}).get(target)
         old = old if isinstance(old, dict) else None
-        if old and old.get("transform_version", TRANSFORM) != TRANSFORM:
+        if old and old.get("transform_version", TRANSFORM) not in {TRANSFORM, "claude-codex-plan-v1"}:
             conflict(target, a["source"], "unknown transformation version; manual reconciliation required")
             continue
         if target in manifest["excluded"]:
@@ -377,6 +379,8 @@ def plan_install(root: Path, source: Path, operation: str, options: dict) -> dic
         if kind:
             entry["managed_sections"] = ["feature-flow-kit"] if kind != "json" else sorted(json.loads(theirs))
             entry["mixed_kind"] = kind
+        if old and old.get("migration"):
+            entry["migration"] = old["migration"]
         if old and "original_blob" in old:
             entry["original_blob"], entry["original_hash"] = old["original_blob"], old["original_hash"]
             entry["original_mode"] = old.get("original_mode")
@@ -552,11 +556,11 @@ def apply(root: Path, plan: dict) -> dict:
     for rel, item in plan["staged"].items():
         destination = f".agents/.kit-incoming/{identifier}/codex/{relative(rel)}"
         journal["staged"].append({"path": destination, "hash": digest(decode(item["data"])), "mode": item["mode"]})
-    write(root, folder + "/journal.json", canonical(journal))
     try:
+        write(root, folder + "/journal.json", canonical(journal), 0o600)
         return resume(root, identifier)
     except (OSError, ValueError) as exc:
-        raise LifecycleError(f"transaction {identifier} interrupted: {exc}; preview recovery from its journal") from exc
+        raise InterruptedTransaction(identifier) from exc
 
 
 def resume(root: Path, identifier: str) -> dict:
@@ -564,6 +568,16 @@ def resume(root: Path, identifier: str) -> dict:
     journal = json.loads(read(root, folder + "/journal.json"))
     if journal["status"] == "ROLLED_BACK":
         raise LifecycleError("transaction already rolled back")
+    # Check the entire write set before recovery changes any installed path.
+    for record in journal["records"]:
+        action = record["action"]
+        installed_path(action["target"])
+        after_data = decode(action["after"])
+        after = {"hash": None if after_data is None else digest(after_data),
+                 "mode": None if after_data is None else action["after_mode"]}
+        current = snapshot(root, action["target"])
+        if current != after and (current != action["before"] or record["done"]):
+            raise LifecycleError("recovery conflict/later edit")
     if journal["status"] == "PREPARED":
         # Recovery can complete a crash during snapshot/staging/BASE storage before target writes.
         for record in journal["records"]:
@@ -605,9 +619,14 @@ def resume(root: Path, identifier: str) -> dict:
             record["done"] = True
         else:
             raise LifecycleError(f"recovery conflict/later edit: {action['target']}")
-        write(root, folder + "/journal.json", canonical(journal))
+        write(root, folder + "/journal.json", canonical(journal), 0o600)
     journal["status"] = "APPLIED"
-    write(root, folder + "/journal.json", canonical(journal))
+    write(root, folder + "/journal.json", canonical(journal), 0o600)
+    if journal["plan"].get("operation") == "rollback":
+        original_folder = transaction_path(journal["plan"]["rollback_id"])
+        original_journal = json.loads(read(root, original_folder + "/journal.json"))
+        original_journal["status"] = "ROLLED_BACK"
+        write(root, original_folder + "/journal.json", canonical(original_journal), 0o600)
     return {"status": "applied", "transaction": identifier, "changed": len(journal["records"]),
             "cleanup": "preview owned staging with cleanup after verification; BASE and snapshots persist"}
 
@@ -637,13 +656,16 @@ def rollback_plan(root: Path, identifier: str) -> dict:
             output = None
             if target in {"AGENTS.md", ".gitignore", ".agents/rules/INDEX.md", ".codex/config.toml"}:
                 kind = "toml" if target in {".gitignore", ".codex/config.toml"} else "markdown"
-                if managed(current, kind) == managed(expected, kind):
+                if (mode(root, target) == forward["after_mode"]
+                        and managed(expected, kind) is not None
+                        and managed(current, kind) == managed(expected, kind)):
                     output = splice(current, managed(before, kind), kind)
             if output is None:
                 conflicts.append({"target": target, "reason": "later user edit/mode; preserved"})
                 continue
         actions.append({"target": target, "before": snapshot(root, target), "after": encode(output),
                         "after_mode": forward["before"]["mode"] or 0o644, "verdict": "rollback"})
+    actions.sort(key=lambda action: action["target"] == MANIFEST)
     result = {"schema_version": 1, "operation": "rollback", "project": str(root), "rollback_id": identifier,
               "actions": actions, "conflicts": conflicts, "bases": {}, "staged": {}, "manifest_before": snapshot(root, MANIFEST)}
     result["plan_hash"] = digest(canonical(result))

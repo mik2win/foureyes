@@ -227,6 +227,7 @@ research    spec        plan        build
   adapted it hands off to `/update-kit` (never re-copies over your edits).
 - **`/update-kit`** — any adaptation after the first install — a newer kit version *or* a re-adapt
   after structural changes. Stages the kit, 3-way merges (keeps your adaptations), re-adapts inline.
+- **`/migrate`** — project-local Claude → Codex conversion with deterministic preview, reviewed apply, preserved target edits and journal recovery; separate from the 49 original core workflows.
 - **`/teardown`** — clean up kit leftovers or uninstall and restore.
 - **`/prompt-master`** — compile an idea into a phased pack of self-contained, copy-paste
   prompts (research → spec → plan → implement → verify) to run in *other* sessions or with
@@ -293,6 +294,7 @@ A project may carry its own skills next to the kit's — stack-aware deep passes
 | "I need to stop / hand this off" | `/handoff` |
 | "Generate prompts for this idea / a prompt pack to run later or with another model" | `/prompt-master` |
 | "Audit this whole surface / review every screen / map all of X and tell me what to fix" | `/prompt-master` (tier-1 program pass → cards) → `/prepare` per card — **not** `/prepare` on the surface |
+| "Move project-local Claude kit to Codex / recover migration" | `/migrate` |
 | "Set up / remove the kit" | `/bootstrap` / `/teardown` |
 | "Update the kit / pull a newer kit version" | `/update-kit` |
 

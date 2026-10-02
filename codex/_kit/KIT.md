@@ -10,6 +10,7 @@ Use the release's `.agents/tools/kit-lifecycle.py` with Python 3.11+, explicit -
 
 | Source | Installed behavior |
 |---|---|
+| .agents/skills/migrate | `$migrate` calls the migration helper: reviewed project-only Claude → Codex conversion and guarded recovery; 49 original core workflows + this additional adapter, commands/packs separate |
 | .agents/skills, docs, schemas, tools | Exact owned runtime files; core skill identities remain stable |
 | .agents/rules/_generic and INDEX.md | Generic rules plus a managed reading index; project rows remain |
 | .codex/agents, hooks, hooks.json, rules | Installed with local dependencies; effective native activation requires review |
@@ -26,3 +27,5 @@ Commit drafts text and commands only. PR/MR preparation prints push/publication 
 The manifest distinguishes exact kit ownership from project facts, mixed sections and intentional exclusions. Source/transformed BASE bytes live in .agents/.kit-base; hashes alone cannot merge content. Preimages/journals live in .agents/.kit-backups; explicit release staging lives in .agents/.kit-incoming. Build-time assets remain in that recorded staging until accepted cleanup; installed helpers, BASE and snapshots persist. Cleanup and teardown operate from ownership ledgers and concrete previews, never whole directories. Modified/user-owned content survives or gets an explicit conflict.
 
 Read [pack metadata and selection](rules-library/PACKS.md) only when considering stack packs. Entry indexes are build-time route inputs, not nested/root AGENTS replacements. Runtime/model discovery, permission and hook delivery must be verified in the actual host; parsing files is not proof of activation.
+
+Use [project-local migration](../.agents/docs/kit-migration.md) for an existing Claude adaptation. The deterministic helper preserves source and targets, requires reviewed actions and retains recovery state; installation does not establish operational activation.

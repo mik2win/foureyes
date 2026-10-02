@@ -14,6 +14,12 @@ class LifecycleError(ValueError):
     pass
 
 
+class InterruptedTransaction(LifecycleError):
+    def __init__(self, identifier):
+        self.transaction = identifier
+        super().__init__(f"transaction {identifier} interrupted; resume or rollback from its journal")
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -103,21 +109,39 @@ def write(root: Path, rel: str, data: bytes | None, permissions: int = 0o644) ->
     if data is None:
         if path.exists():
             path.unlink()
+            sync_directory(path.parent)
         return
+    created = []
+    directory = path.parent
+    while not directory.exists():
+        created.append(directory)
+        directory = directory.parent
     path.parent.mkdir(parents=True, exist_ok=True)
+    for directory in reversed(created):
+        sync_directory(directory.parent)
     checked(root, rel)
     fd, tmp = tempfile.mkstemp(prefix=".kit-write-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
+            os.fchmod(stream.fileno(), permissions)
             os.fsync(stream.fileno())
-        os.chmod(tmp, permissions)
         checked(root, rel)
         os.replace(tmp, path)
+        sync_directory(path.parent)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
+
+
+def sync_directory(path: Path) -> None:
+    """Persist a replaced/unlinked directory entry along with the file bytes."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def installed_path(rel: str) -> str:

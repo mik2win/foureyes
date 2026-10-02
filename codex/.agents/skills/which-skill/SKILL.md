@@ -117,6 +117,7 @@ research    spec        plan        build
 - **`$handoff`** — snapshot live state (done · next · decisions · files · how-to-verify) into a resume doc before a reset or handoff.
 - **`$bootstrap`** — the front door: first install on a fresh project. On a project that's already adapted it hands off to `$update-kit` (never re-copies over your edits).
 - **`$update-kit`** — any adaptation after the first install — a newer kit version *or* a re-adapt after structural changes. Stages the kit, 3-way merges (keeps your adaptations), re-adapts inline.
+- **`$migrate`** — project-local Claude → Codex conversion with deterministic preview, reviewed apply, preserved target edits and journal recovery; separate from the 49 original core workflows.
 - **`$teardown`** — clean up kit leftovers or uninstall and restore.
 - **`$prompt-master`** — compile an idea into self-contained prompts for other sessions; tier-1 program passes produce ranked reports/evidence/cards/RUN-ORDER and stop before implementation. Optional deterministic runners require available tools and explicit opt-in; active model/reasoning is inherited.
 - **`$which-skill`** — select an entrypoint from a task; routing does not perform the downstream work or grant stage transitions.
@@ -128,7 +129,7 @@ research    spec        plan        build
 |---|---|
 | Fresh project with no adapted kit | `$bootstrap`; verify it is installed and exposed |
 | Refresh/re-adapt an existing kit | `$update-kit`; preserve project adaptations, no bootstrap overwrite |
-| Move an existing provider adaptation into another provider | `migrate` registration slot, reserved separately from the 49 core workflows; invocation is `$migrate` only when its actual installed SKILL.md and selector are available. Until then report unavailable, do not invent a native slash command or perform migration through bootstrap |
+| Move an existing provider adaptation into another provider | `$migrate`; verify its installed SKILL.md, selector and helper; preserve both providers and review the concrete plan |
 | Uninstall/restore owned kit content | `$teardown`; show the owned scope and preservation contract |
 | Rename/replace app call sites | `$sweep`, not kit migration |
 | Production schema/data transition | `$rollout`, not kit installation |
