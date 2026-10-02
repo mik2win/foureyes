@@ -38,15 +38,6 @@ LISTING_CAP = 1536
 errors: list[str] = []
 warnings: list[str] = []
 
-# Explicit temporary dependencies of the context release, never a blanket exemption.
-CODEX_PENDING = {
-    ".agents/skills/prepare/reference/parallel-wave-execution.md": "S06",
-    ".agents/skills/implement/reference/work-log.md": "S07",
-    ".agents/skills/close-epic/assets/small-debt-register.md": "S09",
-    ".codex/agents/finding-verifier.toml": "S05",
-}
-
-
 def err(path: Path, msg: str) -> None:
     errors.append(f"{display(path)}: {msg}")
 
@@ -295,19 +286,6 @@ def _placeholder(target: str) -> bool:
     return any(c in target for c in "<>$*")
 
 
-def missing_reference(path: Path, resolved: Path, target: str, message: str) -> None:
-    if PROVIDER == "codex" and resolved.is_relative_to(ROOT):
-        owner = CODEX_PENDING.get(resolved.relative_to(ROOT).as_posix())
-        # Once the skill/role itself ships, its dependencies must ship with it.
-        relative = resolved.relative_to(ROOT).parts
-        capability = ROOT.joinpath(*relative[:3]) if relative[0] == ".agents" else resolved
-        entry = capability / "SKILL.md" if relative[0] == ".agents" else capability
-        if owner and not entry.exists():
-            warn(path, f"pending {owner} dependency -> {target}; activation NOT verified")
-            return
-    err(path, f"{message} -> {target}")
-
-
 def check_links() -> None:
     """Two classes of reference, both of which have gone stale in this kit before.
 
@@ -327,7 +305,7 @@ def check_links() -> None:
                 continue  # Generated project facts, never a shipped file.
             resolved = installed_path(target, path) or (path.parent / target)
             if not resolved.exists():
-                missing_reference(path, resolved, target, "dead link")
+                err(path, f"dead link -> {target}")
 
         for span in INLINE_CODE.findall(FENCE.sub("", raw)):
             span = span.strip()
@@ -351,7 +329,7 @@ def check_links() -> None:
                     base = ROOT if PROVIDER == "claude" else ROOT / ".agents"
                 resolved = base / span
             if resolved is not None and not resolved.exists():
-                missing_reference(path, resolved, span, "dead kit path in backticks")
+                err(path, f"dead kit path in backticks -> {span}")
 
 
 def installed_path(target: str, referring: Path) -> Path | None:
@@ -407,7 +385,7 @@ def check_toml() -> None:
 
 def check_codex_context() -> None:
     if PROVIDER != "codex" or not any(p.name in {"AGENTS.snippet.md", "PROJECT.template.md"} for p in OBSERVED):
-        return  # Unrelated partial capabilities keep the S02 contract.
+        return  # Validate context only when its entrypoint is present.
     required = ("AGENTS.snippet.md", ".agents/PROJECT.template.md", ".agents/rules/INDEX.md",
                 ".agents/docs/codex-runtime.md", ".agents/docs/review-output.md",
                 ".agents/schemas/finding.schema.json", ".codex/config.template.toml",

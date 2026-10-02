@@ -54,7 +54,7 @@ def command(payload):
 
 
 def secret_path(path):
-    # Names only; never read any of these files. Align with S03 profile denials.
+    # Names only; never read these files. Match the permission profile denials.
     for part in path.parts:
         lower = part.lower()
         if (lower == ".env" or lower.startswith(".env.")

@@ -32,7 +32,7 @@ def board(settings, paths=None):
     tool = ROOT / ".agents/tools/lint-board.py"
     if not tool.is_file() or tool.is_symlink() or not inside(tool.resolve()):
         return "Board opt-in has no installed .agents/tools/lint-board.py; check skipped."
-    # S12 owns the provider-aware helper and its release copy. Avoid its Claude hook schema.
+    # Use the installed provider-aware report CLI, not the Claude hook schema.
     commands = project_commands()
     if "board:status" not in commands or "board:lint" not in commands:
         return "Board opt-in needs exact board:status and board:lint profile commands; check skipped."

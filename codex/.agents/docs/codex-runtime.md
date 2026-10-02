@@ -28,7 +28,7 @@ Native `.rules` govern outside-sandbox requests: `forbidden` rejects, `prompt` a
 | Git add/commit/merge/push | AGENTS suggest-only invariant plus canonical forbidden prefixes | Flags, aliases, Git APIs and in-sandbox delivery remain a guard/integration gate |
 | Skill allow entries | Local discovery and explicit workflow-stage authorization | No source tool-permission equivalence; invocation policy is authored with each skill |
 
-Native probes on codex-cli 0.159.3/macOS verified safe workspace operations, protected-path writes, readonly inheritance, exact/glob subtree denials through traversal/symlinks, and network OFF against a live loopback fixture. They used source-derived CLI overrides and harmless names; they did not prove trusted project-layer loading, every secret pattern, other platforms or host enforcement. A directory deny glob requires a corresponding descendant pattern to protect its contents; the template includes both. Project activation and assembled workflow acceptance remain UNVERIFIED.
+A directory deny glob requires a corresponding descendant pattern to protect its contents; the template includes both. Check effective project configuration and actual harmless read/write/network operations on the target runtime before relying on enforcement. Explicit CLI overrides do not establish trusted project-layer loading or host enforcement.
 
 ## Native and host tools
 
@@ -36,13 +36,13 @@ Native probes on codex-cli 0.159.3/macOS verified safe workspace operations, pro
 |---|---|---|
 | Read/search/edit | Use the tools and schemas exposed in this session | Tool names and patch payloads vary; never invent Read/Edit/Bash availability |
 | Skills | Local `$name` / `/skills`; read named references explicitly | Invocation does not authorize later stages; Claude `allowed-tools`, `context: fork`, `effort` are not native enforcement |
-| Role dispatch | Native custom agents use `.codex/agents/*.toml`; a host may expose a selector | A host `task_name` alone does not select TOML; inject the addressed rubric or report fallback |
+| Role dispatch | Sixteen `.codex/agents/*.toml` roles; read [agent-dispatch.md](agent-dispatch.md) before dispatch | Check actual discovery/selector; `task_name` does not select TOML; fallback supplies full decoded role instructions |
 | Delegated results | Use available wait/result/message mechanisms and consume final output | A launch ID or notification is not a collected result; limits/authorization come from the live host |
 | Read-only work | Explicit role prohibition plus effective sandbox | Shared filesystem and inherited live policy do not prove per-role isolation |
 | Durable state | Active plan, project notes and explicit handoff | No Claude project-memory import, automatic reinjection or transcript-store access |
-| Hooks | Definitions under `.codex/`, dependencies installed locally, operator-reviewed activation | [Hook contract](../../.codex/hooks/README.md): direct fixtures PASS; native delivery/activation UNVERIFIED; no auto-allow or unsupported `ask` |
+| Hooks | Definitions under `.codex/`, dependencies installed locally, operator-reviewed activation | [Hook contract](../../.codex/hooks/README.md): verify native delivery/activation; no auto-allow or unsupported `ask` |
 
-Agents and skills are delivered by their respective later workflow groups; do not invoke absent files. Model and reasoning defaults follow the active session; source model names are provenance only. Hooks ship with OFF automation gates; formatting/verification/board execution requires reviewed optional wiring, the corresponding `.codex/hooks/automation.json` opt-in and exact profile commands. Hooks do not request expanded permissions or authorize a command. Native activation still requires normal project trust and operator review through `/hooks`. [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills), [hooks](https://learn.chatgpt.com/docs/hooks).
+The role files define name/description/developer_instructions only; required rubric reads remain explicit. Do not invoke absent dependencies. Model and reasoning resolve through explicit spawn values, existing agent defaults and parent selection; the kit adds no overrides. Sandbox/approval settings inherit too, with parent live overrides reapplied; read-only bodies do not prove enforced isolation. Native discovery/selection/child inheritance/results remain UNVERIFIED until observed. The dispatch reference owns fallback, writer preflight and result collection; hooks do not select roles or collect reports. Hooks ship with OFF automation gates; formatting/verification/board execution requires reviewed optional wiring, the corresponding `.codex/hooks/automation.json` opt-in and exact profile commands. Hooks do not request expanded permissions or authorize a command. Native activation still requires normal project trust and operator review through `/hooks`. [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [skills](https://learn.chatgpt.com/docs/build-skills), [hooks](https://learn.chatgpt.com/docs/hooks).
 
 ## Evidence and activation
 
@@ -54,6 +54,6 @@ Agents and skills are delivered by their respective later workflow groups; do no
 | Runtime activation | Trusted project layer, loaded guidance, native discovery and hook delivery in a real session |
 | End-to-end | A real workflow met its stage gates and output contract |
 
-Report PASS, FAIL, UNVERIFIED or UNSUPPORTED per capability. Keep parser success separate from OS enforcement and model behavior. For missing enforcement, state the affected promise and stop relying on it; independent configuration work can continue. S03 native results live in the migration handoff; integration acceptance must retest the final assembled install.
+Report PASS, FAIL, UNVERIFIED or UNSUPPORTED per capability. Keep parser success separate from OS enforcement and model behavior. For missing enforcement, state the affected promise and stop relying on it. Verify activation on the actual assembled installation.
 
 Activation report interface for lifecycle/integration: runtime/version/cwd; chosen AGENTS chain and shadowing; resolved profile/config origin and legacy conflicts; command-rule loading; skill/agent discovery; hook trust/dependencies/opt-ins; evidence level and unresolved gates. Report only safe facts, never auth/session values or a raw effective-config dump. Installation does not silently change these controls.

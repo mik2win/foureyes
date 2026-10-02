@@ -27,7 +27,3 @@ Read [review-output.md](../docs/review-output.md) for review output; [audience-a
 ## Project and pack routing
 
 No stack packs or project rules are installed by this context template. Lifecycle adds reconciled rows here using each selected pack's scopes and preserves project-owned entries. A directory with no index row must be reported as unrouted; do not automatically read it. Project instructions and higher-priority host/user instructions retain precedence.
-
-## Partial-release dependencies
-
-The context release precedes skills/roles. These addressed references are unavailable until their assigned group ships them: the `finding-verifier` native role (S05), prepare's wave-planning reference (S06), implement's work-log reference (S07), close-epic's small-debt-register asset (S09). Do not invoke an absent role/skill or call this partial release operationally complete. Validator warnings for these exact paths remain visible until the files exist; all other missing references fail.
