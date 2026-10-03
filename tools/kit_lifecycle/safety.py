@@ -147,7 +147,7 @@ def sync_directory(path: Path) -> None:
 def installed_path(rel: str) -> str:
     rel = relative(rel)
     if rel in {"AGENTS.md", ".gitignore", ".agents/PROJECT.md", ".agents/.kit-manifest.json",
-               ".codex/config.toml", ".codex/hooks.json"}:
+               ".codex/config.toml", ".codex/gitconfig", ".codex/hooks.json"}:
         return rel
     if any(rel.startswith(prefix) for prefix in (
         ".agents/skills/", ".agents/rules/", ".agents/docs/", ".agents/schemas/", ".agents/tools/",

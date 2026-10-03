@@ -7,8 +7,9 @@ import re
 import tomllib
 from pathlib import Path
 
-from .engine import MARKERS, load_manifest, managed, merged, preserve_scope, source_files, splice
+from .engine import MARKERS, load_manifest, managed, merged, preserve_scope, render_config, source_files, splice
 from .packs import load_packs
+from . import permission_choices
 from .safety import (LifecycleError, canonical, checked, digest, installed_path,
                      load_blob, mode, read, relative, safe_name, snapshot)
 
@@ -21,8 +22,10 @@ REQUIRED = (".agents/tools/kit-lifecycle.py", ".agents/tools/lint-refs.py",
             ".agents/tools/kit_lifecycle/migration_apply.py",
             ".agents/tools/kit_lifecycle/__init__.py", ".agents/tools/kit_lifecycle/engine.py",
             ".agents/tools/kit_lifecycle/safety.py", ".agents/tools/kit_lifecycle/packs.py",
+            ".agents/tools/kit_lifecycle/permission_choices.py",
             ".codex/hooks/common.py", ".codex/hooks/policy.py", ".codex/hooks/dispatch.py",
             ".codex/hooks/advisory.py", ".codex/hooks/skill_hint.py", ".codex/hooks/policy.json", ".codex/hooks/automation.json",
+            ".codex/gitconfig",
             ".agents/docs/agent-dispatch.md", ".agents/schemas/finding.schema.json")
 
 
@@ -92,11 +95,15 @@ def review_key(action, kit_digest):
     return digest(canonical({"kit_digest": kit_digest, **{k: action[k] for k in fields}}))
 
 
-def inventory_plan(root, source, material=None):
+def inventory_plan(root, source, material=None, options=None):
+    options = {} if options is None else options
+    if not isinstance(options, dict) or set(options) - {"permissions"}:
+        raise LifecycleError("migration options support only reviewed permissions")
+    options = {"permissions": permission_choices.normalize(options["permissions"])} if "permissions" in options else {}
     source_paths, source_links = collect(root, tuple(".claude/" + d for d in SOURCE_DIRS),
         (".claude/PROJECT.md", ".claude/.kit-manifest.json", ".claude/settings.json", ".claude/settings.local.json", "CLAUDE.md"))
     target_paths, target_links = collect(root, TARGET_DIRS,
-        (".agents/PROJECT.md", ".agents/.kit-manifest.json", ".codex/config.toml", ".codex/hooks.json", "AGENTS.md", "AGENTS.override.md"))
+        (".agents/PROJECT.md", ".agents/.kit-manifest.json", ".codex/config.toml", ".codex/gitconfig", ".codex/hooks.json", "AGENTS.md", "AGENTS.override.md"))
     release_paths = source_files(source)
     release_snapshots = {p: snapshot(source, p) for p in release_paths}
     release_digest = digest(canonical(release_snapshots))
@@ -104,6 +111,7 @@ def inventory_plan(root, source, material=None):
     if not version:
         raise LifecycleError("missing release version")
     previous = load_manifest(root)
+    effective_permissions = options.get("permissions", previous.get("options", {}).get("permissions"))
     state_snapshots = {}
     for old in previous.get("files", {}).values():
         lineage = old.get("migration", {})
@@ -150,7 +158,7 @@ def inventory_plan(root, source, material=None):
     verified_count = 0
 
     def add(src, target, incoming=None, ownership="kit-owned", decision=None, reason="verified-release", release=None,
-            base=None, source_base_mode=None, dependencies=(), policy=None, transform=TRANSFORM):
+            base=None, source_base_mode=None, dependencies=(), policy=None, transform=TRANSFORM, upstream=None):
         if target:
             installed_path(target)
         actual = read(root, src) if src else None
@@ -161,7 +169,7 @@ def inventory_plan(root, source, material=None):
         target_base = load_blob(root, old) if old else None
         if target in previous.get("excluded", []) or old.get("ownership") == "intentionally-excluded":
             decision, ownership, reason = "preserve", "intentionally-excluded", "target-exclusion"
-        upstream = incoming
+        upstream = incoming if upstream is None else upstream
         if decision is None:
             if old.get("transform_version") not in {None, "codex-install-v1", TRANSFORM}:
                 decision, reason = "conflict", "unknown-target-transform"
@@ -348,6 +356,8 @@ def inventory_plan(root, source, material=None):
                     add(None, target, read(source, rel), release=rel, reason="verified-command-bundle")
     for target, rel, kind in (("AGENTS.md", "AGENTS.snippet.md", "markdown"), (".agents/rules/INDEX.md", ".agents/rules/INDEX.md", "markdown")):
         incoming = read(source, rel)
+        if target == "AGENTS.md" and effective_permissions is not None:
+            incoming = permission_choices.guidance(incoming, effective_permissions)
         if target.endswith("INDEX.md"):
             incoming = (MARKERS[kind][0] + "\n").encode() + incoming + (MARKERS[kind][1] + "\n").encode()
         mine = read(root, target)
@@ -365,7 +375,28 @@ def inventory_plan(root, source, material=None):
             tomllib.loads(mine.decode())
         elif mine:
             json.loads(mine)
-        add(None, target, mine if mine is not None else read(source, rel), "mixed", decision="preserve" if mine else "manual", reason="preserve-target-policy" if mine else "explicit-policy-review-required", release=rel, dependencies=REQUIRED if target.endswith("json") else ())
+        proposed_config = render_config(root, read(source, rel), effective_permissions) if target.endswith("toml") else read(source, rel)
+        if target.endswith("toml") and mine and "permissions" in options:
+            wrapped = (MARKERS["toml"][0] + "\n").encode() + proposed_config + (MARKERS["toml"][1] + "\n").encode()
+            old = previous.get("files", {}).get(target)
+            base = load_blob(root, old) if old else None
+            local = managed(mine, "toml")
+            combined = merged(base, local, wrapped) if base and local else None
+            proposal = splice(mine, combined, "toml") if combined else mine
+            try:
+                tomllib.loads(proposal.decode())
+            except ValueError:
+                combined = None
+            add(None, target, proposal, "mixed", decision="manual" if combined else "conflict",
+                reason="explicit-permission-choice" if combined else "existing-policy-needs-reconciliation",
+                release=rel, dependencies=(".codex/gitconfig",), policy={"proposed_config": proposed_config.decode()}, upstream=wrapped)
+            continue
+        add(None, target, mine if mine is not None else proposed_config, "mixed", decision="preserve" if mine else "manual", reason="preserve-target-policy" if mine else "explicit-policy-review-required", release=rel, dependencies=REQUIRED if target.endswith("json") else (".codex/gitconfig",))
+    git_config = ".codex/gitconfig"
+    existing_git_config = read(root, git_config)
+    add(None, git_config, existing_git_config if existing_git_config is not None else read(source, git_config),
+        "project-owned", decision="preserve" if existing_git_config is not None else None,
+        reason="preserve-project-git-settings" if existing_git_config is not None else "sandbox-git-defaults", release=git_config)
     settings_actions(root, source_paths, add)
     for rel in target_paths:
         if rel == "AGENTS.override.md":
@@ -416,6 +447,8 @@ def inventory_plan(root, source, material=None):
               "state_inventory": state_snapshots,
               "actions": actions, "dependency_closure": sorted(p for p in proposed if p),
               "mutation_available": True}
+    if options:
+        result["options"] = options
     result["fingerprint"] = digest(canonical(result))
     return result
 

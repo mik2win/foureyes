@@ -4,9 +4,11 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import sys
 import tomllib
 import uuid
 from pathlib import Path
+from . import permission_choices
 
 from .packs import paths_block, select
 from .safety import (LifecycleError, InterruptedTransaction, blob, canonical, checked, decode, digest, encode, files,
@@ -42,7 +44,7 @@ def source_files(source: Path) -> list[str]:
         if start == ".agents":
             candidates = [x for x in candidates if x.startswith((".agents/skills/", ".agents/rules/", ".agents/docs/", ".agents/schemas/", ".agents/tools/")) or x == ".agents/PROJECT.template.md"]
         elif start == ".codex":
-            candidates = [x for x in candidates if x.startswith((".codex/agents/", ".codex/hooks/", ".codex/rules/")) or x in {".codex/config.template.toml", ".codex/hooks.json"}]
+            candidates = [x for x in candidates if x.startswith((".codex/agents/", ".codex/hooks/", ".codex/rules/")) or x in {".codex/config.template.toml", ".codex/gitconfig", ".codex/hooks.json"}]
         out.extend(candidates)
     return sorted(out)
 
@@ -142,7 +144,34 @@ def asset(target, source, raw, content=None, ownership="kit-owned", **extra):
             "content": raw if content is None else content, "ownership": ownership, **extra}
 
 
+def render_config(root: Path, template: bytes, permissions: dict | None = None) -> bytes:
+    """Bind only the reviewed target root; never grant its parent or home tree."""
+    text = (permission_choices.render(template, permissions) if permissions is not None else template).decode("utf-8")
+    parsed = tomllib.loads(text)
+    workspace = parsed.get("permissions", {}).get("foureyes-workspace", {})
+    if not workspace or workspace.get("workspace_roots") or parsed.get("shell_environment_policy", {}).get("set"):
+        raise LifecycleError("config template must leave root/Git bindings to lifecycle rendering")
+    if sys.platform == "darwin":
+        header = "[permissions.foureyes-workspace.filesystem]\n"
+        if text.count(header) != 1:
+            raise LifecycleError("config template has no unique workspace filesystem table")
+        text = text.replace(header, header + '"/Library/Developer/CommandLineTools" = "read"\n', 1)
+    # Absolute keys are required here: relative profile roots follow native cwd.
+    project = json.dumps(str(root), ensure_ascii=False)
+    git_config = json.dumps(str(root / ".codex/gitconfig"), ensure_ascii=False)
+    text = text.rstrip() + f'''\n\n[permissions.foureyes-workspace.workspace_roots]
+{project} = true
+
+[shell_environment_policy.set]
+GIT_CONFIG_GLOBAL = {git_config}
+GIT_CONFIG_NOSYSTEM = "1"
+'''
+    tomllib.loads(text)
+    return text.encode("utf-8")
+
+
 def build_assets(root: Path, source: Path, options: dict, previous: dict):
+    permissions = options.get("permissions", previous.get("options", {}).get("permissions"))
     assets = []
     for rel in source_files(source):
         if rel.startswith((".agents/skills/", ".agents/rules/", ".agents/docs/", ".agents/schemas/", ".agents/tools/",
@@ -152,6 +181,8 @@ def build_assets(root: Path, source: Path, options: dict, previous: dict):
             assets.append(asset(rel, rel, read(source, rel), mode=mode(source, rel)))
         elif rel == ".codex/hooks.json":
             assets.append(asset(rel, rel, read(source, rel), ownership="mixed", mixed_kind="json"))
+        elif rel == ".codex/gitconfig":
+            assets.append(asset(rel, rel, read(source, rel), ownership="project-owned"))
     for required in (".agents/tools/kit-lifecycle.py", ".agents/tools/kit_lifecycle/engine.py", ".agents/tools/lint-refs.py"):
         if not any(a["target"] == required for a in assets):
             raise LifecycleError(f"missing installed helper: {required}")
@@ -165,9 +196,12 @@ def build_assets(root: Path, source: Path, options: dict, previous: dict):
     assets.append(asset(".agents/rules/INDEX.md", ".agents/rules/INDEX.md", read(source, ".agents/rules/INDEX.md"),
                         index_block, "mixed", mixed_kind="markdown"))
     snippet = read(source, "AGENTS.snippet.md")
-    assets.append(asset("AGENTS.md", "AGENTS.snippet.md", snippet, snippet, "mixed", mixed_kind="markdown"))
+    guidance = permission_choices.guidance(snippet, permissions) if permissions is not None else snippet
+    assets.append(asset("AGENTS.md", "AGENTS.snippet.md", snippet, guidance, "mixed", mixed_kind="markdown"))
     config = read(source, ".codex/config.template.toml")
-    wrapped = (MARKERS["toml"][0] + "\n").encode() + config + (MARKERS["toml"][1] + "\n").encode()
+    if read(source, ".codex/gitconfig") is None:
+        raise LifecycleError("release missing sandbox Git configuration")
+    wrapped = (MARKERS["toml"][0] + "\n").encode() + render_config(root, config, permissions) + (MARKERS["toml"][1] + "\n").encode()
     assets.append(asset(".codex/config.toml", ".codex/config.template.toml", config, wrapped, "mixed", mixed_kind="toml"))
     profile = options.get("profile")
     raw_profile = read(source, ".agents/PROJECT.template.md")
@@ -244,9 +278,12 @@ def config_collisions(current: bytes, new: bytes):
 
 
 def plan_install(root: Path, source: Path, operation: str, options: dict) -> dict:
-    if set(options) - {"profile", "profile_sections", "packs", "git_host", "board", "local_artifacts", "exclude", "resolutions"}:
+    if set(options) - {"profile", "profile_sections", "packs", "git_host", "board", "local_artifacts", "exclude", "resolutions", "permissions"}:
         raise LifecycleError("unknown lifecycle options")
     previous = load_manifest(root)
+    permissions = options.get("permissions", previous.get("options", {}).get("permissions"))
+    if "permissions" in options or permissions is not None:
+        permissions = permission_choices.normalize(permissions)
     if operation == "update" and read(root, MANIFEST) is None:
         raise LifecycleError("update requires an installed manifest; use bootstrap for a legacy adoption review")
     assets, selections, reports = build_assets(root, source, options, previous)
@@ -263,6 +300,8 @@ def plan_install(root: Path, source: Path, operation: str, options: dict) -> dic
                 "activation": "UNVERIFIED; review project trust, overrides, definitions and effective permissions"}
     if previous.get("migration"):
         manifest["migration"] = previous["migration"]
+    if permissions is not None:
+        manifest["options"]["permissions"] = permissions
     for target in manifest["excluded"]:
         installed_path(target)
     actions, conflicts, bases = [], [], {}
@@ -391,8 +430,18 @@ def plan_install(root: Path, source: Path, operation: str, options: dict) -> dic
             if mine is not None:
                 bases[digest(mine)] = encode(mine)
         if target == ".codex/config.toml":
-            parsed = tomllib.loads(output.decode())
+            try:
+                parsed = tomllib.loads(output.decode())
+            except tomllib.TOMLDecodeError:
+                conflict(target, a["source"], "merged TOML overlaps local settings; explicit reconciliation required")
+                continue
             expected = tomllib.loads(theirs.decode())
+            if "permissions" in options:
+                try:
+                    permission_choices.check_config(output, permissions, theirs)
+                except (LifecycleError, TypeError, AttributeError, ValueError):
+                    conflict(target, a["source"], "local config conflicts with the reviewed permission choices")
+                    continue
             # A managed block is not a table namespace; verify its keys survived placement.
             if not all(key in parsed for key in expected):
                 conflict(target, a["source"], "managed TOML placement shadows required root keys")

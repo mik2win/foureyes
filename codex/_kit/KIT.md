@@ -15,7 +15,8 @@ Use the release's `.agents/tools/kit-lifecycle.py` with Python 3.11+, explicit -
 | .agents/rules/_generic and INDEX.md | Generic rules plus a managed reading index; project rows remain |
 | .codex/agents, hooks, hooks.json, rules | Installed with local dependencies; effective native activation requires review |
 | .agents/PROJECT.template.md | Reviewed project-owned PROJECT.md; missing facts stay TEMPLATE |
-| .codex/config.template.toml | Managed config block with overlap conflicts; outside settings survive |
+| .codex/config.template.toml | Managed config block bound to the selected project root and host toolchain; outside settings survive or conflict explicitly |
+| .codex/gitconfig | Project-owned sandbox Git settings; home/system settings are not inherited |
 | AGENTS.snippet.md | Managed root AGENTS block; existing policy and overrides survive |
 | templates/commands/commit, pr, mr | Conditional manual skills: commit always, pr for github, mr for gitlab |
 | rules-library | Explicit selected/reconciled pack rules, skills, accepted entry guidance and actual INDEX scopes |

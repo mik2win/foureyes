@@ -352,6 +352,15 @@
           "additionalProperties": {
             "$ref": "#/$defs/snapshot"
           }
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "permissions": {
+              "type": "object"
+            }
+          }
         }
       }
     },

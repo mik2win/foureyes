@@ -42,6 +42,7 @@ def main(argv=None):
     parser.add_argument("--report", type=Path)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--resolutions", type=Path, help="outside-input addressed JSON review; bound to the plan fingerprint")
+    parser.add_argument("--options", type=Path, help="outside-input reviewed project permission choices for preview")
     created = []
     transaction = None
     started = False
@@ -56,7 +57,7 @@ def main(argv=None):
             raise LifecycleError("project traversal is forbidden")
         recovery = args.resume is not None or args.rollback is not None
         if recovery:
-            if args.plan or args.resolutions or args.kit_source:
+            if args.plan or args.resolutions or args.kit_source or args.options:
                 raise LifecycleError("recovery uses only its retained journal")
             identifier = args.resume or args.rollback
             engine.transaction_path(identifier)
@@ -71,6 +72,8 @@ def main(argv=None):
                 raise LifecycleError("apply requires a concrete plan")
             if args.resolutions and not args.apply:
                 raise LifecycleError("resolutions require apply")
+            if args.options and args.apply:
+                raise LifecycleError("apply uses the permission choices bound into the reviewed plan")
             declared = args.kit_source or Path(__file__).resolve().parents[1]
             if not declared.is_absolute() or ".." in declared.parts:
                 raise LifecycleError("kit source must be absolute without traversal")
@@ -81,7 +84,7 @@ def main(argv=None):
         if any(a == b or a.is_relative_to(b) or b.is_relative_to(a)
                for a, b in [(root, release_root)]):
             raise LifecycleError("project and release must be disjoint")
-        inputs = [p for p in (args.plan if args.apply else None, args.resolutions) if p]
+        inputs = [p for p in (args.plan if args.apply else None, args.resolutions, args.options) if p]
         documents = {}
         for path in inputs:
             output_path(path, root, release_root, source, existing=True)
@@ -131,7 +134,7 @@ def main(argv=None):
                       "paths": [a["target"] for a in plan["actions"] if a["target"] != engine.MANIFEST],
                       "manual": outcomes, "recovery_boundary": ".agents/.kit-backups/<transaction>/journal.json"}
         else:
-            plan = inventory_plan(root, source)
+            plan = inventory_plan(root, source, options=documents.get(args.options, {}))
             review = any(a["decision"] in {"manual", "unsupported", "conflict"} for a in plan["actions"])
             code = 3 if review else 0
             report = {"schema_version": 1, "kind": "migration-report", "status": "review-required" if review else "planned",

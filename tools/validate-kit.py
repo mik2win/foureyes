@@ -388,7 +388,7 @@ def check_codex_context() -> None:
         return  # Validate context only when its entrypoint is present.
     required = ("AGENTS.snippet.md", ".agents/PROJECT.template.md", ".agents/rules/INDEX.md",
                 ".agents/docs/codex-runtime.md", ".agents/docs/review-output.md",
-                ".agents/schemas/finding.schema.json", ".codex/config.template.toml",
+                ".agents/schemas/finding.schema.json", ".codex/config.template.toml", ".codex/gitconfig",
                 ".codex/rules/foureyes.rules")
     for name in required:
         if ROOT / name not in OBSERVED:
@@ -448,7 +448,9 @@ def check_codex_permissions(native: bool) -> None:
             err(config, "template must not add machine/global roots")
         if fs.get(":minimal") != "read" or scopes.get(".") != "write":
             err(config, "expected minimal reads and workspace writes")
-        if any(key not in {":minimal", ":workspace_roots", "glob_scan_max_depth"} for key in fs):
+        if fs.get(":tmpdir") != "write":
+            err(config, "runtime tool caches require writable temp")
+        if any(key not in {":minimal", ":tmpdir", ":workspace_roots", "glob_scan_max_depth"} for key in fs):
             err(config, "unexpected filesystem grant; extra runtime paths require explicit reconciliation")
         for target in (".git", ".codex", "AGENTS.md", "AGENTS.override.md"):
             if scopes.get(target) != "read":
@@ -508,14 +510,53 @@ def check_codex_permissions(native: bool) -> None:
         print(f"Codex command rules: {len(files)} literal files checked; native parser {'requested' if native else 'NOT run'}; OS enforcement NOT established.")
 
 
+def installed_binding_lines(path: Path) -> set[int]:
+    """Allow generated bindings only when they name this installed project."""
+    if PROVIDER != "codex" or path != ROOT / ".codex/config.toml" or ROOT / "AGENTS.snippet.md" in OBSERVED:
+        return set()
+    try:
+        import tomllib
+        text = path.read_text(encoding="utf-8")
+        data = tomllib.loads(text)
+    except (ImportError, ValueError):
+        return set()
+    profiles = data.get("permissions", {})
+    workspace = profiles.get("foureyes-workspace") if isinstance(profiles, dict) else None
+    if not isinstance(workspace, dict):
+        return set()  # An adopted project may retain a different permission policy.
+    expected_root = {str(ROOT): True}
+    expected_git = str(ROOT / ".codex/gitconfig")
+    environment_policy = data.get("shell_environment_policy", {})
+    env = environment_policy.get("set", {}) if isinstance(environment_policy, dict) else {}
+    env = env if isinstance(env, dict) else {}
+    if workspace.get("workspace_roots") != expected_root:
+        err(path, "workspace binding must name exactly the installed project root; run lifecycle update after moving it")
+    if env.get("GIT_CONFIG_GLOBAL") != expected_git or env.get("GIT_CONFIG_NOSYSTEM") != "1":
+        err(path, "Git environment must use the installed project configuration and disable system settings")
+    allowed = set()
+    section = ""
+    root_line = f"{json.dumps(str(ROOT), ensure_ascii=False)} = true"
+    git_line = f"GIT_CONFIG_GLOBAL = {json.dumps(expected_git, ensure_ascii=False)}"
+    for i, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            section = stripped
+        if section == "[permissions.foureyes-workspace.workspace_roots]" and stripped == root_line and workspace.get("workspace_roots") == expected_root:
+            allowed.add(i)
+        if section == "[shell_environment_policy.set]" and stripped == git_line and env.get("GIT_CONFIG_GLOBAL") == expected_git:
+            allowed.add(i)
+    return allowed
+
+
 def check_no_local_paths() -> None:
     """A machine-local absolute path in a shipped file is a leak and breaks on clone."""
     pattern = re.compile(r"/Users/[a-z0-9_-]+/", re.I)
     for path in sorted(set(OBSERVED + REPO_DOCS)):
         if path.suffix not in (".md", ".json", ".sh", ".yaml", ".yml", ".toml", ".rules"):
             continue
+        bindings = installed_binding_lines(path)
         for i, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-            if pattern.search(line):
+            if pattern.search(line) and i not in bindings:
                 err(path, f"line {i}: machine-local absolute path")
 
 

@@ -10,6 +10,8 @@ Use `.agents/tools/kit-lifecycle.py update` with explicit project and Codex rele
 
 ## Classify with real content
 
+Before the final update plan, use the [permission conversation](../../docs/permission-choices.md): summarize actual current restrictions, propose retaining them, ask in ordinary Russian text what workspace/path access, network/domains, remote intent or additional rules should change, and accept a free-text reply. Wait for it unless this project's choice was already supplied in the current operation. “Keep current” omits a replacement option; carry unspecified restrictions forward when translating changes into `permissions`. Do not reset local policy from release defaults or treat prose as native enforcement.
+
 Manifest v2 keeps separate pristine source and transformed BASE blobs in `.agents/.kit-base/<sha256>`, original identities/provider/pack/name, transform version, installed hash/mode, ownership, accepted decisions and exclusions. Validate blob bytes against hashes before any merge. Hash-only legacy manifests may classify equality but cannot supply content; divergence with absent/corrupt BASE requires manual reconciliation. Never hash MINE as the pristine upstream BASE.
 
 | BASE / MINE / THEIRS | Result |

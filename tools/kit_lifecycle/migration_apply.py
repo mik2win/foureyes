@@ -62,7 +62,7 @@ def materialize(root, source, reviewed, resolutions=None):
             if data is not None and json.loads(data).get("status") == "PREPARED":
                 raise ReviewRequired("recover the pending transaction before starting another apply")
     material = {}
-    current = inventory_plan(root, source, material)
+    current = inventory_plan(root, source, material, reviewed.get("options", {}))
     if current != reviewed:
         raise ReviewRequired("stale or altered plan; preview changed inputs again")
     choices = resolutions_for(current, resolutions)
@@ -72,6 +72,8 @@ def materialize(root, source, reviewed, resolutions=None):
                     kit_digest=current["kit_digest"], transform_version=current["transform_version"],
                     activation="UNVERIFIED; review profile, overrides, project trust, hook definitions and effective permissions")
     manifest.setdefault("options", {})
+    if current.get("options", {}).get("permissions") is not None:
+        manifest["options"]["permissions"] = current["options"]["permissions"]
     migration = manifest.setdefault("migration", {"from": "claude", "transform_version": current["transform_version"], "reviews": {}})
     preserved = migration.setdefault("preserved", {})
     actions, bases, conflicts = [], {}, []
@@ -97,6 +99,8 @@ def materialize(root, source, reviewed, resolutions=None):
             continue
         if choice:
             if choice["action"] == "keep-target":
+                if target == ".codex/config.toml" and current.get("options", {}).get("permissions") is not None:
+                    raise ReviewRequired("to retain existing permissions, preview again without a replacement choice")
                 output = read(root, target) if target else None
                 # Preservation does not take ownership of an unfamiliar artifact.
                 migration["reviews"][review_key(a, current["kit_digest"])] = "keep-target"
@@ -138,11 +142,22 @@ def materialize(root, source, reviewed, resolutions=None):
                 raise ReviewRequired("missing managed source block")
         elif target == ".codex/config.toml":
             tomllib.loads(output.decode())
+            if current.get("options", {}).get("permissions") is not None:
+                engine.permission_choices.check_config(output, current["options"]["permissions"],
+                    engine.render_config(root, read(source, ".codex/config.template.toml"), current["options"]["permissions"]))
             if mine is None:
                 # A fresh reviewed definition is owned as a bounded block.
                 begin, end = engine.MARKERS["toml"]
                 output = (begin + "\n").encode() + output + ("\n" + end + "\n").encode()
                 upstream = output
+                kind = "toml"
+            elif engine.managed(output, "toml") is not None:
+                if choice and choice["action"] == "merge" and engine.managed(mine, "toml") is not None:
+                    if engine.splice(mine, engine.managed(output, "toml"), "toml") != output:
+                        raise ReviewRequired("manual config merge must preserve outside settings")
+                upstream = engine.managed(upstream, "toml")
+                if upstream is None:
+                    raise ReviewRequired("missing managed config baseline")
                 kind = "toml"
         elif target == ".codex/hooks.json":
             json.loads(output)

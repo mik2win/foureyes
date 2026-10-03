@@ -1,5 +1,6 @@
 # Reviewed project-layer template; do not overwrite existing configuration.
 # Native profiles are beta; confirm effective selection in the actual runtime.
+# Lifecycle rendering binds the installed root and project Git configuration.
 default_permissions = "foureyes-workspace"
 approval_policy = "on-request"
 
@@ -8,6 +9,7 @@ description = "Workspace editing with protected policy and secret-path restricti
 
 [permissions.foureyes-workspace.filesystem]
 ":minimal" = "read"
+":tmpdir" = "write"
 # Explicit bounded expansion on Linux/Windows; depth 8 is a template choice,
 # not a guarantee for deeper or newly created matches. Probe the target platform.
 glob_scan_max_depth = 8
