@@ -47,10 +47,10 @@ Do not rely on inherited conversation state: every fact it needs is in the promp
 
 ## The evidence-file convention
 
-Applies to **every** finder or probe agent in a fan-out. An agent's return value lives only in the run that spawned it — useless to the next pass. So every agent does **both**:
+Applies to every finder or probe agent in a fan-out. The parent declares an authorized evidence path before dispatch; a launch alone does not authorize a new artifact. Read-only delegates write no files, including evidence, notes and caches. They return the complete findings and citations to the parent, not only a summary.
 
-- **(a)** write the **full** raw output — every finding with its evidence refs, state maps, timings, probe numbers, console errors — to `<epic-or-program-dir>/evidence/<phase>-<slug>.md`, one file per agent, with a date and scope header;
-- **(b)** return to the orchestrator only a **compact structured summary**: finding titles, severities, and the evidence-file path.
+- The parent persists the full collected report to the exact declared `<epic-or-program-dir>/evidence/<phase>-<slug>.md`, with scope, date and role/execution ID; never a tool authorship byline. If no evidence file is authorized, keep the full result in the current task and report the persistence limitation.
+- After readback, the parent uses a compact summary of titles, severities and the evidence path for synthesis. A summary or notification is not a substitute for the complete collected report.
 
 Verifiers read the evidence **files**, not the summaries; cards and reports link findings to them by relative path. Binaries stay out of the record: a screenshot lives in the scratchpad and its evidence file **describes in one line** what it showed, so the text still stands once the image is gone.
 
