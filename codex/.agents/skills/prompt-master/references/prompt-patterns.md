@@ -22,13 +22,17 @@ Every generated prompt contains these sections (markdown headers or bold labels 
 
 7. **Stop condition** — where the phase ends: "Do NOT start <next phase's work>. Hand back: the artifact path, open questions O-1…, and how to verify this phase's output." The user is the gate between prompts — the stop condition is what makes that possible.
 
+**Finish the coherent phase before stopping.** Research, material operator questions, required constructions and ordinary review corrections belong inside this phase. Do not turn an answerable technical gap or a new ordinary finding into another session automatically. Preserve the separate fresh implementation session and actual ownership/execution gates.
+
 ## The discipline — what every pack encodes
 
 Distilled from how this kit works; spread these across Method/Guardrails sections where the phase makes them relevant:
 
-- **Look before you ask.** Anything the repo, docs, or artifacts can answer, the model answers itself and cites; it asks the user only intent, priorities, trade-offs.
-- **One question at a time, with a recommendation.** Interview prompts never batch questions, and every question carries a suggested answer + reason.
-- **Surface assumptions; never silently assume.** Every artifact ends with explicit "Assumptions" and "Open questions" lists.
+- **Look before you ask.** Resolve technical/code/history/documentation facts yourself and cite the evidence; ask the operator about intent, priorities, trade-offs, access and authorization.
+- **One question at a time, in Russian, with a recommendation.** Ask material operator questions early while continuing independent work, wait for required answers and persist them. Silence or elapsed time is not an answer; settled answers stand.
+- **Surface assumptions and unresolved questions.** Record evidence and named reversible defaults. Every artifact lists unresolved questions with owner, recommendation where useful and exact blocked stage, or explicitly says none remain; end the final response with the same list or explicit absence. Distinguish artifact completeness, source-entry readiness and later execution/activation admission.
+- **Research access is precise.** Explicitly allow available, permitted public official-documentation/search/primary-source research when external contracts matter; record direct links and relevant versions/dates. Name prohibited production/provider/API/data/model/host actions precisely instead of a blanket “no network” clause that also bans required documentation. Host restrictions remain authoritative; research does not authorize experiments or bypass tool refusals. Retained empirical gates identify the exact check, required authority, owner, expected evidence and blocked stage.
+- **Close review findings in this phase.** Keep one initial reviewer per required lens, collect full results, then continue the same reviewers for corrections within accepted concurrency/scope/resource bounds. Never emit an arbitrary one-readback or fixed-round cap. After two failed fixes of the same finding, re-diagnose before continuing; preserve real external blockers explicitly. Re-check verdicts invalidated by material corrections; missing independent results stay UNVERIFIED. Complex plans close completeness findings before the final challenger.
 - **Evidence gate.** Reuse/impact/root-cause claims cite `path:line`; an uncited claim is dropped or verified before it enters an artifact.
 - **Smallest useful slice.** Scope is minimal-but-useful, out-of-scope is written down, and gold-plating is a named guardrail.
 - **Plan before code; decompose into independently verifiable steps.** Implementation prompts execute a written plan step by step and track deviations from it explicitly.
@@ -81,7 +85,10 @@ change beyond the spec's Domain model section.
    cite `path:line`.
 2. Order steps by dependency; each step names its files, its verify command, and the
    AC-n it advances.
-3. End with Assumptions and Open questions lists.
+3. Resolve available research and required operator answers, then close ordinary review
+   findings. Report plan completeness, source entry and execution/activation separately.
+4. End with Assumptions and Open questions: owner, recommendation and blocked stage,
+   or explicitly state none remain.
 
 ## Guardrails
 - No step may bundle two concerns "while we're there".
@@ -92,5 +99,7 @@ Write `plans/2026-07-08-billing-plan.md`: Steps (numbered, file list + verify co
 AC-n each) · Risks · Assumptions · Open questions.
 
 ## Stop
-Do NOT write code. Hand back the plan path and the open questions.
+Do NOT write code. After research, required answers and review corrections are complete,
+hand back the plan path and the three readiness statuses. End with unresolved questions
+(owner, recommendation, blocked stage), or explicitly state none remain.
 ```

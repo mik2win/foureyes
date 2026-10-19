@@ -35,9 +35,10 @@ The **Artifact-Continuity Contract**: the planning artifact (plan / spec / backl
 - A spike / review / grill report written to its own file is invisible to the implementing session. From **each affected plan's header**, cross-link every report that bears on it (relative path + one-line verdict).
 - The epic / overview doc carries a **"Reviews & decisions — READ FIRST"** index listing those reports, so the next session opens them before touching code.
 
-## Load-bearing behaviour is an assumption, not a fact
+## Load-bearing behaviour — verify the claim at its actual evidence level
 
-- A framework / library **behaviour** claim the plan leans on (an API's shape, a limit, an ordering, a side effect) is an **ASSUMPTION-TO-VALIDATE**, never baked in as fact. Mark it, and route it to `$spike` for runtime validation before the plan depends on it.
+- Verify load-bearing external service, library, runtime and platform claims using current local evidence and public official documentation or primary sources during preparation. Record direct source links, relevant version/date, supported claims and limitations in the owning artifact. Resolve answerable technical questions now; do not defer them merely because they concern an external system.
+- An unresolved claim requiring actual empirical execution, unavailable access, paid/data acquisition or another separately admitted action remains **ASSUMPTION-TO-VALIDATE**. Name its smallest exact check, required authority, owner, expected evidence and blocked stage before anything depends on it. Documentation alone does not establish current host/input/custody behavior or effective permissions. Public research does not authorize operational actions or bypass a denial.
 
 ## Stage gates — hand forward only checked artifacts
 
@@ -46,9 +47,13 @@ Each pipeline stage consumes the previous stage's artifact and **trusts it becau
 | Artifact (producer) | Exit gate — all must hold before the next stage builds on it |
 |---------------------|--------------------------------------------------------------|
 | Brief (`$discover`) | route recommended · every claim cited (`path:line`) or marked inferred · "searched but absent" recorded · no open question that blocks spec-writing |
-| Spec (`$analyst`) | ACs falsifiable ("do X, observe Y") with concrete examples · unhappy paths per US or explicit n/a · assumptions & open questions listed |
-| Plan (`$prepare`) | every step answers WHERE + WHAT + HOW + VERIFY · US→step *and* AC→step mapping complete · material assumptions confirmed / repo-verified / routed to `$spike` · waves pass the safety check |
+| Spec (`$analyst`) | ACs falsifiable with concrete examples and US traceability · unhappy paths per US or explicit n/a · full completeness result collected and answerable gaps closed · assumptions and retained questions identify owner and blocked stage |
+| Plan (`$prepare`) | every step WHERE + WHAT + HOW + VERIFY · US→step and AC→step mapping complete · quoted actual interfaces or explicit new contracts · material assumptions user/repo/docs-verified or precisely owned empirical gates · exemplars vetted · waves pass the safety check · Complex tier: completeness before final challenger, full results collected and ordinary findings closed |
 | Implementation (`$implement`) | tests green · behavior driven & observed (or skip reason named) · deviation report + log written into the plan · status frontmatter set |
+
+Close answerable research and ordinary completeness/review findings inside the producing phase, including same-reviewer correction readbacks without an arbitrary one-readback or fixed-round cap. After two unsuccessful fixes of the same finding, re-diagnose before continuing within accepted scope/resource bounds. Missing independent results remain UNVERIFIED; self-review does not close them. Preserve settled operator answers; required answers cannot be inferred from silence or elapsed time.
+
+Report artifact/plan completeness, source-entry readiness and later execution/activation admission separately. A future empirical or authorization predicate may remain with exact owner, required authority, expected evidence and blocked stage; it neither authorizes execution nor replaces finishing available planning work. A complete artifact does not unblock a stage whose predicate remains unmet. End the final response with all unresolved questions and their owner, recommendation where useful and blocked stage, or explicitly state none remain.
 
 A gate item that is genuinely inapplicable is **stated** n/a with a reason — never silently skipped. A returned artifact is not a failure; papering over a weak input is.
 

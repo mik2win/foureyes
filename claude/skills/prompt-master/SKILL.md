@@ -178,19 +178,12 @@ the stages that genuinely need every prior result at once (dedup, kill-count, sy
 
 ## Phase 5 — Deliver
 
-1. Assemble the pack from `assets/prompt-pack-template.md`: how-to-run notes, a pipeline
-   overview table (phase → artifact → gate), then the numbered prompts. The how-to-run
-   notes carry a 5-line driver's digest distilled from `docs/working-with-agents.md`:
-   ask for evidence, not confirmation ("paste the test output"); correct the first drift
-   immediately; if a session thrashes twice, start a fresh one from the artifacts (not the
-   chat); review the artifact each prompt produces before running the next; one prompt =
-   one session.
+1. Assemble the pack from `assets/prompt-pack-template.md`: how-to-run notes, a pipeline overview table (phase → artifact → gate), then the numbered prompts. The how-to-run notes carry a 5-line driver's digest distilled from `docs/working-with-agents.md`: ask for evidence, not confirmation ("paste the test output"); correct the first drift immediately; after two failed fixes of the same finding, re-diagnose and continue correction closure within the phase; restart from artifacts only when a real session/tool limitation requires it; review the artifact each prompt produces before running the next; one prompt = one session.
 2. `Write` it to the **Plans location** as `<plans>/<YYYY-MM-DD>-<slug>-prompts.md`
    (universal mode without a profile: `PROMPTS-<slug>.md` at the repo root — say so).
    A program pack that earned a Workflow script writes that too, as
    `<plans>/<YYYY-MM-DD>-<slug>-workflow.js`.
-3. Tell the user the path, restate the phase chain in one line, and flag the open
-   questions any prompt defers to them.
+3. Tell the user the path and restate the phase chain in one line. End the final response with unresolved questions, owner, recommendation where useful and exact blocked stage/prompt, or explicitly state none remain. Do not claim later prompts or their admission gates have already run.
 4. Suggest the natural alternative: if they'd rather do the work *now* in this session,
    point at the first kit skill of the chain instead of the pack.
 

@@ -74,18 +74,17 @@ Data & integration notes: <migrations, backfills, external services, performance
 
 ## 6. Assumptions & open questions
 
-**Assumptions** — what this spec takes as given; the user should validate these before
-implementation (scope, data, integration behavior, reuse bets). Never silently assumed.
+**Assumptions** — record confirmed intent, researched facts and named reversible defaults with evidence and limitations. Resolve available code/history/public primary-documentation questions in this phase; do not send technical facts to the operator by default.
 
-| # | Assumption | If wrong → impact | Confirm? |
-| --- | --- | --- | --- |
-| A1 | <what we are taking as given> | <what breaks / re-scopes> | user / verified |
+| # | Assumption | If wrong → impact | Evidence route | Evidence and limitations |
+| --- | --- | --- | --- | --- |
+| A1 | <load-bearing claim> | <what breaks / re-scopes> | <user-confirmed / repo-verified / docs-verified / empirical gate> | <confirmed answer; source path/symbol; direct URL + relevant version/date; or exact check, required authority, owner, expected evidence and blocked stage> |
 
-**Open questions** — unresolved decisions that still block or shape the work.
+**Open questions** — only retained unresolved decisions or external predicates; explicitly state “No unresolved questions remain” when empty. Preserve settled answers and existing Q IDs. A later empirical/authorization gate is not an observed fact or permission to execute.
 
-| # | Question | Blocks | Owner |
-| --- | --- | --- | --- |
-| Q1 | <unresolved decision> | US-x | <user / TBD> |
+| # | Question | Requirement | Owner | Recommendation | Blocked stage |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | <unresolved decision or exact external predicate> | US-x / AC-n | <named responsible party> | <choice and reason where useful> | <spec / planning / source / execution-activation; exact prerequisite> |
 
 ## 7. Risks
 
@@ -117,6 +116,15 @@ Scenario: Rejects an expired token          (AC-2)
 
 ## 9. Next steps
 
-1. Resolve open questions Q1…Qn with stakeholders.
-2. Run `/prepare <this-file>` for codebase-readiness analysis.
-3. Implement. Suggested test scope per the project's testing rules.
+**Producer exit:** finish available research, required operator answers and ordinary completeness findings before handoff, including same-reviewer correction readbacks. Retain real external blockers with owner, exact check, required authority, expected evidence and blocked stage. Missing independent results remain UNVERIFIED.
+
+| Readiness by stage | Status, evidence and remaining prerequisites |
+| --- | --- |
+| Specification completeness | <complete / incomplete / UNVERIFIED; coverage and review evidence> |
+| Source-entry readiness | <ready / blocked; exact ownership, authorization and prerequisites> |
+| Execution/activation admission | <admitted / blocked / not requested; exact authority and predicates> |
+
+1. Run `/prepare <this-file>` for codebase-readiness analysis only after its input gate is satisfied.
+2. Implement only with the required source-entry authorization; keep later execution/activation gates separate. Suggested test scope follows the project's testing rules.
+
+End the final response with retained unresolved questions, owner, recommendation where useful and exact blocked stage, or explicitly state none remain.

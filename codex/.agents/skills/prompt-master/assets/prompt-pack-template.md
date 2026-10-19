@@ -9,7 +9,7 @@
 1. **Fresh session per prompt.** Paste one prompt, let it finish, review its artifact — then start a new session for the next prompt. Do not run two prompts in one session.
 2. **You are the gate.** Each prompt ends with a stop condition and open questions; answer them / check the artifact before firing the next prompt. The "Gate" column below says what to check.
 3. **Artifacts are the memory.** Prompts reference each other only through the files in the Artifact column. If you rename/move one, update the later prompts.
-4. If a phase goes sideways, re-run that prompt in a fresh session (optionally pasting what went wrong) — don't patch it mid-session across phases.
+4. Close ordinary research/questions/review corrections inside the phase. After two failed fixes of the same finding, re-diagnose and continue; restart from artifacts only when a real session/tool limitation requires it. Keep the next phase in its separate session.
 5. **Copy the fenced block only.** In kit mode include the literal `$name` invocation and verify the named skill was loaded. If native invocation is unavailable, explicitly read its installed instructions before proceeding. Headings and operator notes stay outside the fence; placeholders must be filled from supplied facts, not automatically interpolated.
 
 ## Pipeline overview
@@ -23,7 +23,7 @@
 
 ## Open questions carried by this pack
 
-- O-1 — <question a prompt defers to the user, and which prompt needs the answer>
+- O-1 — <question · owner · recommendation where useful · exact blocked stage/prompt; or explicitly state none remain>
 
 ---
 

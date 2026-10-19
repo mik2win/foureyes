@@ -40,7 +40,7 @@ This skill sits between `$discover` and `$prepare`. `analyst` answers **what** a
 - **Capture the language.** When a term is fuzzy, overloaded, or new, sharpen it and hand it to **`$domain-model`** to record in `CONTEXT.md` (and a decision with trade-offs to an ADR) — so the spec and the codebase end up speaking one language.
 - **Right tool per question.** Use the available user-input tool (or chat) only for a genuine choice among a few concrete options. Use plain text for open-ended questions.
 - **Challenge.** If something is unclear, contradictory, over-scoped, or simpler than proposed — say so and probe. A good analyst pushes back — including on the whole idea: if the evidence says it duplicates something existing or shouldn't be built, that finding *is* the deliverable (`.agents/rules/_generic/core.md` → "should not" is a finding).
-- **Route what the interview can't answer.** When a load-bearing question is one the user *can't* answer (does the codebase already do X? will library Y handle Z?), don't park it as an assumption by default — route it: repo questions → answer them yourself in Phase 4 (or a bounded read-only reconnaissance delegate); feasibility questions → flag as a `$spike` for `$prepare` to schedule. An assumption is for what genuinely cannot be known yet, not for what nobody checked.
+- **Research technical questions; ask operator questions.** Resolve code/history questions yourself in Phase 4 or through bounded authorized reconnaissance; verify external technical contracts using available, permitted current public official documentation and primary sources, recording direct links, relevant version/date and supported claims in the spec. Ask the operator about intent, priorities, access and authorization, one Russian question at a time with a recommendation. Use a later empirical gate only when the unanswered claim actually needs a separately admitted experiment, with exact check, required authority, owner, expected evidence and blocked stage; do not defer available research.
 - **Ground in the codebase** before the technical interview, so questions and the spec reference real entities, modules, and patterns.
 - **Reflect back** before writing — summarize your understanding and let the user correct.
 - **Don't write code.** Only analysis and the specification document.
@@ -115,11 +115,11 @@ Write to the **plans location from `PROJECT.md`** using its naming convention (e
    | US | invalid input | empty/none | boundary/scale | concurrent/repeat | denied role | dependency down |
    |----|---------------|------------|----------------|-------------------|-------------|-----------------|
 
-   Fill it from the interview, not from imagination — a cell you cannot fill is the next interview question (one at a time), not a blank to improvise. This matrix is what `$prepare` and `plan-challenger` later check plan steps against, so a case decided here is decided once.
+   Fill it from confirmed intent and researched facts, never imagination. Classify an unfilled cell before resolving it: research technical facts, ask operator-owned choices one at a time, or name an exact empirical gate. This matrix is what `$prepare` and `plan-challenger` check plan steps against, so a case decided here is decided once.
 3. **Domain model** — entities/concepts, attributes, relationships, states (in the project's vocabulary). Omit for a purely technical feature.
 4. **Roles / authorization** — role × action matrix using the roles from `PROJECT.md`.
 5. **Affected areas** — concrete modules/layers/paths touched, grounded in Phase 4, with reuse flagged.
-6. **Assumptions & open questions** — two explicit lists: **assumptions** the user should validate before implementation (common-ground — what you are taking as given about scope, data, integrations, reuse), and **open questions** (every unresolved decision). Never silently assume; surface both so misalignment shows up now, not late.
+6. **Assumptions & open questions** — record assumptions with evidence and named reversible defaults; list every unresolved decision with owner, recommendation where useful and blocked stage. Resolve available technical facts and required operator choices now. Retained empirical predicates name the exact check, authority and expected evidence; they are not observed facts.
 7. **Risks** — with impact and mitigation.
 8. **Acceptance criteria** — each AC-n traceable to a user story (US-n) and **falsifiable**: phrased as an observable check ("do X, observe Y") that someone could run and watch fail. Give at least one **concrete example** per non-trivial AC (real input → expected output/state) — a worked example pins down what abstract prose leaves open to divergent readings. An AC nobody can demonstrate by running something is an opinion, not a criterion.
 
@@ -142,17 +142,22 @@ If the spec adds or changes **external surface** — an endpoint, form, webhook,
 
 ## Phase 6.5 — Completeness check (before hand-off)
 
-A spec's worst failure is silent absence — the stakeholder, unhappy path, or integration nobody asked about. Launch the **`completeness-critic`** agent on the draft spec with the scope "everything Phases 2–5 touched": it hunts what's *missing* (a role from `PROJECT.md` → Domain with no row in the auth matrix, a listed integration with no affected-areas entry, a US with no unhappy path and no "n/a", an AC with no concrete example). Each returned gap becomes either one more interview question (route it back through Phase 2/5 — one at a time) or an explicit line in *Assumptions & open questions*. Never let a gap be resolved by inventing the answer yourself — the missing information is the user's to give.
+A spec's worst failure is silent absence — the stakeholder, unhappy path, or integration nobody asked about. Launch **`completeness-critic`** on the draft spec with the scope “everything Phases 2–5 touched”: it hunts what's missing (a role from `PROJECT.md` with no authorization row, an integration with no affected area, a US with no unhappy path and no “n/a”, an AC with no concrete example). Classify each gap: technical/code/documentation facts are researched by the coordinator; intent, priorities, access and authorization go to the operator in Russian with a recommendation; genuinely empirical claims retain an exact separately admitted validation gate. Never invent an answer or claim an unexecuted check passed.
+
+Continue the interview, research and same-reviewer correction readbacks in this session until answerable gaps are closed or a real external blocker remains. Collect full results before handoff and persist findings, decisions, correction scopes and remaining predicates in the spec or its authorized linked report. There is no arbitrary one-readback or fixed-round cap; after two unsuccessful fixes of the same finding, re-diagnose before continuing within accepted scope/resource bounds. Re-check verdicts invalidated by material corrections. If independent review/continuation is unavailable, disclose the limitation; an unperformed independent gate remains UNVERIFIED, never self-awarded PASS.
+
+Wait for required operator answers while continuing independent work; silence or elapsed time is not an answer. Preserve settled answers. Public research grants no production/provider/API/data/model/runtime action or permission bypass. List each retained blocker with required authority, owner, expected evidence, recommendation where useful and blocked stage. A later admission gate does not replace finishing available specification work.
 
 ## Phase 7 — Hand off
 
 - Tell the user the spec path.
-- List the top open questions that still block implementation.
+- Report specification completeness, source-entry readiness and later execution/activation admission separately, with evidence and exact blockers; a complete spec does not grant authority for later stages.
 - **Hand over the reading order with it**, ordered for early exit: **problem & scope boundaries → US and their ACs → everything else**. A wrong problem statement means *stop reading* — the rest is downstream of that error. Then the line that earns those two minutes:
   > I faithfully wrote down what you told me. The costliest find here is what you **forgot** to tell me — in a spec, absence looks exactly like agreement.
 
   **Right-size it or it becomes ceremony** (`core.md` → reversibility prices the decision): a small reversible feature is a skim of the problem statement and the open questions; anything irreversible — migration, money, authorization, an external contract — earns the full pass.
 - Suggest `$prepare <spec-path>` as the next step (then implement).
+- End the final response with **Unresolved questions**: every remaining question, owner, recommendation where useful and exact blocked stage (spec / planning / source / execution-activation), or state “No unresolved questions remain.” Distinguish incomplete specification from a documented later admission gate.
 
 ## Supporting files
 

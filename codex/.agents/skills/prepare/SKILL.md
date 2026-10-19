@@ -34,9 +34,9 @@ This skill's job is to hand back the **finished analysis + plan**. An undertold 
 - **Material / irreversible / direction choice** — adopting a framework or major dependency, a one-way data migration, changing architectural style, anything expensive to undo (`core.md` → Decisions). → confirm via the available user-input tool (or chat), **one at a time, each with your recommended answer**, before finalizing.
 - **Undertold but cheap-reversible** — a threshold value, a default mode, a reject-vs-reprice behavior that can hide behind a flag, a config default. → **do NOT halt.** Adopt a sensible **reversible default**, name it explicitly as *your* assumption with its cost-of-undo, produce the full artifact anyway, and surface the alternative **after** the deliverable: *"I assumed X (reversible via `<flag>`; default `0.0` = off); say so if you want Y."*
 
-The clarifying question rides **alongside** the delivered plan, never **instead of** it. If a default lets you finish, finish — then offer the choice. Halting a whole analysis on a question a default could unblock is the failure mode this rule exists to kill.
+**Same-session closure.** Complete the coherent preparation in this session: repository/history inspection, current public documentation research, material operator questions, complete constructions required by the task, prescribed reviews and correction readbacks belong to this phase. Research technical facts yourself; ask the operator about intent, priorities, access or authorization, early and in Russian with a recommendation, while continuing independent work. Wait for required answers and persist them; silence or elapsed time is not an answer. Do not create another session merely to research an available answer, finish a promised construction or close an ordinary finding. Preserve actual ownership, execution and release gates; stop before implementation.
 
-**Raw idea, not a spec, is valid input.** If the supplied input is a plain text idea (not an `$analyst` spec or spec file), don't demand a spec — crystallize a 3–5 line working spec inline (goal, scope, known parameters + their reversible defaults) and proceed through the phases on it. Ask at most the 1–2 genuinely material questions; default the rest and deliver.
+The clarifying question rides **alongside** the plan, never instead of it. **Raw idea, not a spec, is valid input:** crystallize a 3–5 line working spec inline (goal, scope, known parameters and named reversible defaults), then proceed. Ask genuinely material questions one at a time and resolve required answers before finalizing dependent decisions; default only cheap reversible details with their cost of undo.
 
 ---
 
@@ -68,15 +68,16 @@ Do not brainstorm blind. Gather evidence FIRST, as a checklist of stack-neutral 
 
 ---
 
-## Phase 1 — External-Service Check
+## Phase 1 — External Contract Research
 
-If the feature touches any external service listed in `PROJECT.md` → Integrations:
+For every load-bearing external service, library, runtime or platform contract, inspect installed/local evidence and current public official documentation or primary sources during this preparation, whether or not the integration is already listed in `PROJECT.md`.
 
-1. Fetch the official API docs with the available web tool for that service (URL from the Integrations entry or the matching rule). Search with the available web tool if the doc URL is unknown.
-2. Record exact endpoints, request/response fields, auth model, error codes, rate limits.
-3. Note breaking changes vs. the current integration; fold API complexity into the estimate.
+1. Use available, permitted search and page-retrieval tools to find the authoritative contract; technical claims rely on primary sources. Use the profile's Integrations entry and matching rules as source directories when applicable.
+2. Record direct links, relevant version/date, exact signatures/endpoints/fields, auth model, error semantics and rate limits and what each source actually establishes in the owning plan.
+3. Compare the documented contract to current code and price compatibility changes in the plan.
+4. Resolve answerable technical unknowns now. Use a separate empirical gate only when the claim genuinely requires execution, unavailable access, paid/data acquisition or another separately admitted action; name the smallest exact check, required authority, owner, expected evidence and blocked stage.
 
-Skip entirely if no listed integration is involved.
+Public-documentation research does not authorize production/provider/API requests, schema probes, dataset acquisition, model calls or host/runtime experiments, or bypass a permission denial. Documentation establishes the documented contract, not observed host behavior, input availability, custody or effective permissions. If research tools/access are unavailable, record the exact missing evidence, keep the dependent claim UNVERIFIED and continue independent work. Skip this phase only when no load-bearing external contract is involved, with a reason.
 
 ---
 
@@ -148,15 +149,18 @@ One iterated design beats a panel when the space is narrow; do not panel a confi
 
 ### 2.5.2 Assumptions to confirm (common-ground)
 
-List the **assumptions** the analysis rests on that the user should validate **before** implementation — misaligned assumptions caught here are cheap; caught in `$implement` they are not. Cover: requirement/scope assumptions, data/state assumptions, integration behavior, and "we'll reuse X" bets.
+List every **material** assumption whose being wrong changes the approach, scope or viability. Classify each into one of four evidence routes; never leave a bare “we'll assume.”
 
-| # | Assumption | If wrong → impact | Confirm? |
-|---|------------|-------------------|----------|
-| A1 | <what we are taking as given> | <what breaks / re-plans> | user / verified-in-repo |
+| # | Assumption | If wrong → impact | Status |
+|---|------------|-------------------|--------|
+| A1 | <load-bearing claim> | <what breaks / re-plans> | user-confirmed / repo-verified / docs-verified / empirical gate→`$spike` |
 
-When an assumption is **material** (getting it wrong changes the chosen approach or scope), confirm it via the available user-input tool (or chat) before finalizing — apply the `$grill` discipline here: one question at a time, each with your recommended answer, never a batch. Assumptions verified against the repo (cite `path:line`) need no question — mark them verified.
+- **repo-verified** — inspect current source/history and cite evidence; no operator question is needed for a fact the code answers. Use durable path/symbol references in the plan and `path:line` in review output.
+- **docs-verified** — cite the primary source URL and relevant version/date; state its exact scope and limitations. A documented guarantee does not verify current installation, input availability, custody or effective permissions.
+- **user-confirmed** — intent, priorities, access or authorization only the operator can settle: ask one Russian question at a time with a recommendation before finalizing a dependent decision. Continue independent work while waiting and preserve settled answers.
+- **empirical gate→`$spike`** — only for an unresolved claim that genuinely requires execution, unavailable access, paid/data acquisition or another admitted action. Name the smallest experiment, required authority, owner, expected evidence and exact blocked stage; schedule it before anything that depends on the result. Do not defer a claim answerable from available source/history or public primary documentation. Unresolved operator direction or authorization remains an operator question; a spike cannot answer it.
 
-**An unvalidated material assumption becomes a spike step, not a hope.** If, by the end of this phase, a material assumption is neither user-confirmed nor repo-verified (typically a framework/library behavior claim — see the Artifact-Continuity Contract's ASSUMPTION-TO-VALIDATE), it must not survive as a bare table row: add an explicit **`$spike` validation step to the plan, scheduled before anything that builds on it** (wave 0 / first wave — risk-first). Only empirical feasibility uncertainty can become a spike; unresolved user-owned direction, irreversible choice or business intent remains an unanswered user question and blocks finalization. The Phase 7 gate fails while a material assumption dangles unrouted.
+**An unclassified material assumption fails the plan gate.** Resolve available research and required operator choices in this session. A complete plan may retain a precisely owned future execution/activation predicate without claiming it observed or source entry ready. Any predicate that blocks source entry keeps that stage blocked. Immaterial assumptions may use named reversible defaults with their cost of undo. Phase 8 folds later empirical verdicts back into the owning plan.
 
 ---
 
@@ -327,13 +331,6 @@ Write the decomposition to the backlog/plans location using the file layout and 
 - [ ] **The plan's file name matches its shape** (Phase 6.3) — `00-overview.md` only when ≥2 subtask files index under it.
 - [ ] **Production visibility**: the plan names the attributes or events the change adds and the exact query you will run after deploy — is it doing what I expected, how does it compare to the previous release, is anyone using it, is anything abnormal. A change nobody can see in production is not planned; if the attribute does not exist yet, adding it is a step.
 
-### Plan challenge — the implementation that hasn't happened yet
-**Mandatory for Complex tier (recommended for Medium):** launch the **`plan-challenger`** agent on the draft plan — a fresh context briefed to hit, on paper, every wall `$implement` would hit at full price: steps resting on unread code, guessed interfaces, missing cases/migrations, ripples outside the impact map, unowned assumptions. It has the plan but not your rationalizations — that asymmetry is the point (author blindness, `core.md`).
-
-**Launch it once, and collect its final report.** Before dispatch, check whether this plan already has a challenge in flight or a completed challenge covering the current revision. Wait for and consume that result instead of launching a duplicate. A notification, launch ID or finished flag is not collected testimony. If the independent challenge cannot run or its required report is missing, mark the gate UNVERIFIED and stop finalization; parent self-review is not independent challenge.
-
-Route every finding before finalizing: **BLOCKER** → fix the plan or add the spike/step now; **GAP** → fix, or take to the user if it changes scope; **NOTE** → fix or explicitly accept. The gate fails while a BLOCKER stands. Record the verdict + routing in the plan ("Challenged: N findings → M plan changes, K accepted") — a challenge that changed nothing in a non-trivial plan deserves suspicion, not celebration.
-
 ### Pre-mortem — assume it already failed
 Run prospective hindsight on the finished plan (`.agents/rules/_generic/core.md`): *"it shipped; it failed; it's three months later — what was the cause?"* Write the **top two causes**, and route each one into the plan as exactly one of:
 - a **probe run now** — if the cause is checkable today (one grep/query/docs fetch), check it before the plan is finalized;
@@ -353,6 +350,18 @@ A pre-mortem that changes nothing in the plan was theater — the gate row state
 ### Actionability — every step answers all four
 1. **WHERE** — file path + line/function. 2. **WHAT** — exact change. 3. **HOW** — enough detail that `$implement` never has to decide. 4. **VERIFY** — the observable check proving the step landed (see Phase 6.1's `Verify:` line — applies to non-decomposed plans too). All decisions are made HERE.
 
+### Independent completeness — before the final challenger
+
+**Mandatory for Complex tier (recommended for Medium):** after the draft, module reviews and local quality checks are complete, dispatch **`completeness-critic`** on the full plan and claimed scope. Check absent requirements/unhappy paths, affected consumers, ownership transfers, required construction bodies and acceptance evidence. Collect the full result, research technical gaps, ask operator-owned questions and correct the saved artifact before the final challenge. A spec's earlier completeness check does not replace the plan's coverage check.
+
+### Plan challenge — the implementation that hasn't happened yet
+
+**Mandatory for Complex tier (recommended for Medium):** run **`plan-challenger`** last on the finished plan after completeness findings are resolved. Use fresh context to test unread code, guessed interfaces, missing cases/migrations, ripples beyond the impact map and unowned assumptions. Follow the client's dispatch/result contract; if an independent check cannot run or its required report is missing, mark the gate UNVERIFIED and stop plan finalization. Parent self-review cannot close it.
+
+**One initial review per required lens; continued correction readbacks.** Check for an in-flight or collected review covering the current revision and collect it instead of launching a duplicate. Continue the same reviewers for saved correction batches until their named findings close or a real external blocker remains. “Once” prevents duplicate initial reviews, not correction readbacks; do not impose an arbitrary one-readback or fixed-round cap. Respect the accepted workflow's concurrency, scope and resource bounds; collect every full result before the dependent verdict. If continuation is unsupported, disclose the limitation and arrange an authorized replacement with the prior findings and corrected artifact; otherwise leave the affected gate UNVERIFIED. After two unsuccessful fixes of the same finding, re-diagnose the cause/design before continuing.
+
+Route every finding before finalizing: **BLOCKER** → fix the plan, complete missing research/constructions or retain an exact empirical/authorization predicate with owner, required authority, expected evidence and blocked stage; **GAP** → fix or obtain an operator scope decision; **NOTE** → fix or explicitly accept with a reason. Available planning work must be finished; naming a later gate does not close an ordinary finding. A source-entry blocker keeps source entry blocked. Persist full findings, verdicts, routing and correction scopes in the owning plan or its authorized linked report. Re-check earlier verdicts invalidated by a load-bearing correction; do not award PASS to unreviewed final content.
+
 ---
 
 ## Phase 8 — Artifact continuity (before you finish)
@@ -370,7 +379,7 @@ Per the Artifact-Continuity Contract (`.agents/rules/_generic/planning-artifacts
 
 1. **Strategic Assessment** — problem, value, recommended approach, scope boundaries.
 2. **Design Alternatives** (Phase 2.5.1) — the 2–3 approaches trade-off table (effort · risk · reversibility · fit-to-architecture · `Notes` = prerequisite) and the recommendation + reasoning, labelled with its failure point and the number at which it stops being enough.
-3. **Assumptions to Confirm** (Phase 2.5.2) — the assumptions list with impact-if-wrong; flag which were confirmed via the available user-input tool (or chat) and which were verified in the repo.
+3. **Assumptions to Confirm** (Phase 2.5.2) — list impact-if-wrong, evidence route and limitations: user-confirmed, repo-verified, docs-verified or precisely owned empirical gate.
 4. **Impact Summary**
 
    | Files | Layers/Modules (per PROJECT.md) | Cross-module? | Boundary risk |
@@ -401,12 +410,14 @@ Per the Artifact-Continuity Contract (`.agents/rules/_generic/planning-artifacts
    | Edge cases addressed | |
    | Rules checklist satisfied | |
    | Design alternatives weighed; assumptions confirmed | |
-   | Material assumptions confirmed / repo-verified / routed to `$spike` (wave 0) | |
+   | Material assumptions user-confirmed / repo-verified / docs-verified / precisely owned empirical gate; no answerable research deferred | |
+   | Complex tier: full completeness and final challenger results collected; ordinary findings closed; retained external predicates and final correction scopes stated | |
    | Exemplars vetted, not just found (Phase 5.2) | |
    | Decomposed epic: `## E2E verify` block present, ≥1 blocking row, baseline captured | |
    | Plan file name matches its shape — `00-overview.md` only as a ≥2-subtask index | |
 
-10. **Go / No-Go** — can implementation start now, or must prep steps (or assumption confirmations) land first?
+10. **Readiness by stage** — report separately: plan completeness; source-entry readiness with exact ownership and remaining prerequisites; later execution/activation admission. A future execution gate does not make a complete plan unfinished, and a complete plan does not grant source or runtime authority. State the evidence and exact blockers for each stage.
+11. **Unresolved questions** — end the final response with every remaining O-ID, question, owner, recommendation where useful and exact blocked stage (plan / source / execution-activation), or state “No unresolved questions remain.” Preserve settled operator answers; do not ask for the same permission again.
 
 ---
 
