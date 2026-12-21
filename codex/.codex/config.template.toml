@@ -3,18 +3,40 @@
 # Lifecycle rendering binds the installed root and project Git configuration.
 default_permissions = "foureyes-workspace"
 approval_policy = "on-request"
+approvals_reviewer = "auto_review"
 
 [permissions.foureyes-workspace]
 description = "Workspace editing with protected policy and secret-path restrictions"
 
 [permissions.foureyes-workspace.filesystem]
 ":minimal" = "read"
-":tmpdir" = "write"
+# External runtime reads require exact local grants; private paths remain denied.
+"~/.ssh" = "deny"
+"~/.aws" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.codex/sessions" = "deny"
+"~/.claude/.credentials.json" = "deny"
+"~/.claude/projects" = "deny"
+"~/.npmrc" = "deny"
+"/**/.env" = "deny"
+"/**/.env.*" = "deny"
+"/**/secrets" = "deny"
+"/**/secrets/**" = "deny"
+"/**/credentials*.json" = "deny"
+"/**/credentials*.enc" = "deny"
+"/**/credentials*/**" = "deny"
+"/**/id_rsa" = "deny"
+"/**/id_ed25519" = "deny"
+"/**/master.key" = "deny"
+"/**/private*.pem" = "deny"
+":tmpdir" = "read"
+":slash_tmp" = "read"
 # Explicit bounded expansion on Linux/Windows; depth 8 is a template choice,
 # not a guarantee for deeper or newly created matches. Probe the target platform.
 glob_scan_max_depth = 8
 
 [permissions.foureyes-workspace.filesystem.":workspace_roots"]
+".agents/.runtime" = "write"
 "." = "write"
 ".git" = "read"
 ".codex" = "read"
@@ -32,8 +54,15 @@ glob_scan_max_depth = 8
 "**/.secrets" = "deny"
 "**/.secrets/**" = "deny"
 "**/credentials" = "deny"
-"**/credentials*" = "deny"
-"**/credentials.*" = "deny"
+"**/credentials*.json" = "deny"
+"**/credentials*.yml" = "deny"
+"**/credentials*.yaml" = "deny"
+"**/credentials*.toml" = "deny"
+"**/credentials*.ini" = "deny"
+"**/credentials*.xml" = "deny"
+"**/credentials*.csv" = "deny"
+"**/credentials*.txt" = "deny"
+"**/credentials*.enc" = "deny"
 "**/credentials/**" = "deny"
 "**/credentials*/**" = "deny"
 "**/.ssh" = "deny"
@@ -55,4 +84,5 @@ description = "Read-only workspace with the same secret-path restrictions"
 extends = "foureyes-workspace"
 
 [permissions.foureyes-readonly.filesystem.":workspace_roots"]
+".agents/.runtime" = "read"
 "." = "read"

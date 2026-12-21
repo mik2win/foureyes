@@ -1,5 +1,5 @@
 {
-  "fallback_ask": false,
-  "project_denials": [],
-  "project_ask": []
+  "command_denials": [],
+  "operator_make_targets": [],
+  "protected_data": []
 }

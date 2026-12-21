@@ -25,3 +25,6 @@ _incoming_rules/
 # Local maintenance runtime; provider payloads remain versioned.
 /.codex/
 /AGENTS.md
+
+# Agent runtime caches stay inside the checkout.
+/.agents/.runtime/

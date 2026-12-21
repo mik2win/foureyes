@@ -1,32 +1,23 @@
 {
-  "fallback_ask": false,
-  "project_denials": [
+  "command_denials": [
     {
-      "pattern": "\\brm\\b.*\\.(?:db|sqlite3?)(?:-wal|-shm)?(?:[^\\w]|$)",
-      "reason": "Project-selected local database deletion is prohibited.",
-      "operator_command": "<reviewed database maintenance command>"
+      "pattern": "^(?:npm|npx)(?:\\s|$)",
+      "reason": "Example package-manager restriction; enable only for a project that uses another manager."
     },
     {
-      "pattern": "(?:>\\s*[^|&;\\s]*\\.db|truncate\\s+.*\\.db|cp\\s+/dev/null\\s+.*\\.db)",
-      "reason": "Project-selected database truncation/overwrite is prohibited.",
-      "operator_command": "<reviewed database maintenance command>"
-    },
-    {
-      "pattern": "\\brm\\b.*(?:-[a-zA-Z]*[rR]|--recursive).*<project-data-directory>",
-      "reason": "Project-selected gitignored data directory deletion is prohibited.",
-      "operator_command": "<reviewed data maintenance command>"
-    },
-    {
-      "pattern": "(?:\\bnpm\\s|\\bnpx\\s|\\brails\\s+server)",
-      "reason": "Example project package-manager/server policy; select only if applicable.",
-      "operator_command": "<reviewed project package-manager/server command>"
+      "pattern": "^rails (?:server|s)(?:\\s|$)",
+      "reason": "Example operator-owned development server; select only if applicable."
     }
   ],
-  "project_ask": [
-    {
-      "pattern": "(?:make|just)\\s+(?:deploy|push|rebuild|restart)",
-      "reason": "Source project ask arm requires a separate operator action.",
-      "operator_command": "<reviewed live-operation command>"
-    }
+  "operator_make_targets": [
+    "deploy",
+    "push",
+    "rebuild",
+    "restart"
+  ],
+  "protected_data": [
+    "results",
+    "live_data",
+    "backups"
   ]
 }

@@ -99,6 +99,10 @@ def handle(name, payload):
     if name == "skill-hint":
         return hint(payload, data) if enabled(data, "skill_hint") else {}
     if name == "sessionstart":
+        runtime = ROOT / ".agents/.runtime"
+        if not inside(runtime.resolve()):
+            return warning("Runtime scratch resolves outside the project; start hook skipped.")
+        (runtime / "tmp").mkdir(parents=True, exist_ok=True)
         branch = git("branch", "--show-current")
         message = ""
         if branch:

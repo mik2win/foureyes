@@ -448,9 +448,9 @@ def check_codex_permissions(native: bool) -> None:
             err(config, "template must not add machine/global roots")
         if fs.get(":minimal") != "read" or scopes.get(".") != "write":
             err(config, "expected minimal reads and workspace writes")
-        if fs.get(":tmpdir") != "write":
-            err(config, "runtime tool caches require writable temp")
-        if any(key not in {":minimal", ":tmpdir", ":workspace_roots", "glob_scan_max_depth"} for key in fs):
+        if fs.get(":tmpdir") != "read" or fs.get(":slash_tmp") != "read":
+            err(config, "external temporary directories must remain read-only")
+        if any(key not in {":minimal", ":tmpdir", ":slash_tmp", ":workspace_roots", "glob_scan_max_depth"} and access != "deny" for key, access in fs.items()):
             err(config, "unexpected filesystem grant; extra runtime paths require explicit reconciliation")
         for target in (".git", ".codex", "AGENTS.md", "AGENTS.override.md"):
             if scopes.get(target) != "read":

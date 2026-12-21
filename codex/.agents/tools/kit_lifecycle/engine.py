@@ -165,6 +165,9 @@ def render_config(root: Path, template: bytes, permissions: dict | None = None) 
 [shell_environment_policy.set]
 GIT_CONFIG_GLOBAL = {git_config}
 GIT_CONFIG_NOSYSTEM = "1"
+TMPDIR = {json.dumps(str(root / ".agents/.runtime/tmp"))}
+TMPPREFIX = {json.dumps(str(root / ".agents/.runtime/tmp/zsh"))}
+UV_CACHE_DIR = {json.dumps(str(root / ".agents/.runtime/uv"))}
 '''
     tomllib.loads(text)
     return text.encode("utf-8")
@@ -235,9 +238,8 @@ def build_assets(root: Path, source: Path, options: dict, previous: dict):
         relative(rel.rstrip("/"))
         if rel.startswith(("!", "/", ".git", ".codex", ".agents/skills", ".agents/tools")) or "\n" in rel:
             raise LifecycleError("invalid local artifact exclusion")
-    ignore = (MARKERS["toml"][0] + "\n" + "\n".join(sorted(set(local))) + "\n" + MARKERS["toml"][1] + "\n").encode()
-    if local or ".gitignore" in previous.get("files", {}):
-        assets.append(asset(".gitignore", "artifact-policy", ignore, ignore, "mixed", mixed_kind="toml"))
+    ignore = (MARKERS["toml"][0] + "\n" + "\n".join(sorted(set(local) | {".agents/.runtime/"})) + "\n" + MARKERS["toml"][1] + "\n").encode()
+    assets.append(asset(".gitignore", "artifact-policy", ignore, ignore, "mixed", mixed_kind="toml"))
     targets = [a["target"] for a in assets]
     if len(targets) != len(set(targets)):
         raise LifecycleError("duplicate installed destination")

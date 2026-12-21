@@ -54,15 +54,8 @@ def command(payload):
 
 
 def secret_path(path):
-    # Names only; never read these files. Match the permission profile denials.
-    for part in path.parts:
-        lower = part.lower()
-        if (lower == ".env" or lower.startswith(".env.")
-                or lower in {"secrets", ".secrets", ".ssh", ".aws", "id_rsa", "id_ed25519"}
-                or lower.startswith("credentials")
-                or lower.endswith((".pem", ".key", ".p12", ".pfx"))):
-            return True
-    return False
+    from request_policy import secret_path as classify
+    return classify(path)
 
 
 def protected(path):

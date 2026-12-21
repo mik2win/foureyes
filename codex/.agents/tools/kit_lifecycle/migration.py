@@ -24,6 +24,7 @@ REQUIRED = (".agents/tools/kit-lifecycle.py", ".agents/tools/lint-refs.py",
             ".agents/tools/kit_lifecycle/safety.py", ".agents/tools/kit_lifecycle/packs.py",
             ".agents/tools/kit_lifecycle/permission_choices.py",
             ".codex/hooks/common.py", ".codex/hooks/policy.py", ".codex/hooks/dispatch.py",
+            ".codex/hooks/request_policy.py", ".codex/hooks/shell_input.py",
             ".codex/hooks/advisory.py", ".codex/hooks/skill_hint.py", ".codex/hooks/policy.json", ".codex/hooks/automation.json",
             ".codex/gitconfig",
             ".agents/docs/agent-dispatch.md", ".agents/schemas/finding.schema.json")
